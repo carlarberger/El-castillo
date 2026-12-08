@@ -4,7 +4,6 @@
 </audio>
 <title>El Castillo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<script>window.BACKEND_URL=(window.location.hostname==='localhost'||window.location.hostname==='127.0.0.1')?'':'https://site--el-castillo--n87f4t5x8xqh.code.run';</script>
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
 <script>window.io=window.io||function(){const c=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('el_castillo_v2'):null,h={};if(c)c.onmessage=e=>{if(e.data&&h[e.data.ev])h[e.data.ev](e.data.p)};return{on(ev,fn){h[ev]=fn},emit(ev,p){if(c)c.postMessage({ev,p})}}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1028,7 +1027,12 @@ footer{padding:36px 0 0;text-align:center;color:var(--muted);font-size:13px;disp
 
 <script>
 /* Backend (Express + Socket.IO + API). Vacío en local para usar el mismo origen. */
-const BACKEND_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? '' : 'https://site--el-castillo--n87f4t5x8xqh.code.run';
+// Se puede configurar la URL del backend poniendo `window.EL_CASTILLO_BACKEND_URL`
+// antes de este script (por ejemplo, desde el HTML/entorno de despliegue).
+const BACKEND_URL = (() => {
+  if (typeof window.EL_CASTILLO_BACKEND_URL === 'string') return window.EL_CASTILLO_BACKEND_URL.trim().replace(/\/+$/, '');
+  return ['localhost','127.0.0.1'].includes(window.location.hostname) ? '' : 'https://site--el-castillo--n87f4t5x8xqh.code.run';
+})();
 /* ===== 1. Sonido ===== */
 let soundOn=true,actx=null;
 function tone(freqs,type,step,dur,vol){
@@ -1559,7 +1563,7 @@ let db = {
 
 const savedUid = Number(localStorage.getItem('castillo_uid')) || null;
 const savedPass = localStorage.getItem('castillo_pass') || '';
-const session={uid:savedUid,passHash:savedPass,channel:'global',isAdmin:false};
+const session={uid:savedUid,passHash:savedPass,channel:'global',isAdmin:false,serverAuthenticated:false};
 
 function userYear(u){
   const sy=Math.max(1,Math.min(7,Number(db?.schoolYear)||1));
@@ -1611,7 +1615,7 @@ function ensureDbIntegrity(){
     if(!u) return false;
     // Nunca borrar una cuenta con progreso real: protegida por id, contraseña,
     // puntos acumulados o cualquier avance guardado (XP, curso, inventario…).
-    if(u.id>6 || u.pass || u.is_npc) return true;
+    if(u.id>6 || u.hasPass || u.pass || u.is_npc) return true;
     if((Number(u.points)||0)>0) return true;
     if((Number(u.flight_xp)||0)>0) return true;
     if((Number(u.galeones)||0)>15) return true;
@@ -1855,11 +1859,12 @@ function syncHouseTotals(){
 // al jugador de su propio personaje.
 let serverDbLoaded=false;
 function dbHasRealPlayers(){
-  return !!(db&&Array.isArray(db.users)&&db.users.some(u=>u&&!u.is_npc&&(u.pass||u.house)));
+  return !!(db&&Array.isArray(db.users)&&db.users.some(u=>u&&!u.is_npc&&(u.hasPass||u.pass||u.house)));
 }
 function clearLocalSession(){
   session.uid=null;session.passHash='';
   localStorage.removeItem('castillo_uid');localStorage.removeItem('castillo_pass');
+  session.serverAuthenticated=false;
 }
 function validateLocalSession(){
   if(!serverDbLoaded) return;
@@ -1871,7 +1876,7 @@ function validateLocalSession(){
     if(dbHasRealPlayers()) clearLocalSession();
     return;
   }
-  if(!session.isAdmin && (u.is_npc || !u.pass || u.pass!==session.passHash)) clearLocalSession();
+  if(!session.isAdmin && (u.is_npc || !(u.hasPass||u.pass))) clearLocalSession();
 }
 
 socket.on('init_db', (serverDb) => {
@@ -1891,10 +1896,6 @@ socket.on('init_db', (serverDb) => {
 
 socket.on('sync_db', (data) => {
   if (data && data.db) {
-    if (session.uid && session.passHash && Array.isArray(data.db.users)) {
-      const mySrv = data.db.users.find(x => Number(x.id) === Number(session.uid));
-      if (mySrv && !mySrv.pass) mySrv.pass = session.passHash;
-    }
     db = data.db;
     serverDbLoaded = true;
     // Si el servidor reasignó el id de mi personaje (colisión al crear), adopto
@@ -1916,8 +1917,16 @@ socket.on('sync_db', (data) => {
 /* ===== MÓDULO SOCIAL: identidad del socket y avisos en tiempo real ===== */
 // El servidor usa salas privadas ('user:<id>') para avisar a un jugador concreto.
 function identifySocket(){
-  if(!socket) return;
-  socket.emit('identify',{userId:Number(session.uid)||0});
+  if(!socket)return;
+  const uid=Number(session.uid)||0;
+  socket.emit('identify',{userId:uid,credential:session.passHash||''},(res)=>{
+    if(!uid)return;
+    if(res&&res.ok){session.serverAuthenticated=true;return;}
+    session.serverAuthenticated=false;
+    clearLocalSession();
+    toast((res&&res.error)||'No se pudo validar la sesión. Inicia sesión de nuevo.');
+    renderAll();
+  });
 }
 
 // Llega una solicitud de amistad mientras el jugador está conectado.
@@ -2060,7 +2069,7 @@ function sanitizeDeletedUsers(list){
 function isHardDeletedUser(user,list){
   if(!user) return false;
   const id=Number(user.id); const name=normUserName(user.username);
-  return (Array.isArray(list)?list:[]).some(e=>e&&((e.id!=null&&Number(e.id)===id)||(!user.pass&&e.name&&e.name===name)));
+  return (Array.isArray(list)?list:[]).some(e=>e&&((e.id!=null&&Number(e.id)===id)||(!(user.hasPass||user.pass)&&e.name&&e.name===name)));
 }
 function addDeletedUser(user){
   if(!user) return;
@@ -2252,7 +2261,7 @@ const me=()=>{
   if(!u)return null;
   if(!session.isAdmin){
     if(u.is_npc)return null;
-    if(u.pass && u.pass!==session.passHash)return null;
+    if(!session.serverAuthenticated && !(u.pass && u.pass===session.passHash))return null;
   }
   return Object.assign(u,{is_admin:!!session.isAdmin});
 };
@@ -2854,12 +2863,12 @@ const API={
       birthDay:birthdayPart(look&&look.birthDay,'day'),
       birthMonth:birthdayPart(look&&look.birthMonth,'month')
     };
-    const applyUser=(u,existing)=>{
+    const applyUser=(u,existing,serverAuth=false)=>{
       reviveDeletedUser(u);
       const i=db.users.findIndex(x=>Number(x.id)===Number(u.id));
       if(i>=0)db.users[i]=u;
       else db.users.push(u);
-      session.uid=u.id;session.passHash=pHash;
+      session.uid=u.id;session.passHash=pHash;session.serverAuthenticated=serverAuth;
       localStorage.setItem('castillo_uid',String(u.id));
       localStorage.setItem('castillo_pass',pHash);
       identifySocket();
@@ -2909,7 +2918,7 @@ const API={
           toast((res&&res.error)||'No se pudo crear el personaje.');
           return;
         }
-        applyUser(res.user,!!res.existing);
+        applyUser(res.user,!!res.existing,true);
       });
       return;
     }
@@ -2939,32 +2948,32 @@ const API={
   login(name,pass){
     name=cleanName(name);must(name,'Escribe el nombre de tu personaje');
     pass=String(pass||'').trim();must(pass,'Escribe tu contraseña');
-    const target=db.users.find(u=>u.username.toLowerCase()===name.toLowerCase());
-    must(target,'No existe ningún personaje con ese nombre');
-    must(!target.is_npc,'Los alumnos NPC son controlados por la IA del castillo');
     const pHash=hashPass(pass);
-    if(!target.pass){
-      target.pass=pHash;
-      session.uid=target.id;session.passHash=pHash;
-      localStorage.setItem('castillo_uid',String(target.id));
-      localStorage.setItem('castillo_pass',pHash);
-      identifySocket();
-      chime();
-      commit(target.username+' protegió su cuenta con contraseña');
-      toast('Contraseña guardada. ¡Bienvenido de vuelta, '+target.username+'!');
+    if(!socket||typeof socket.emit!=='function'){
+      toast('No hay conexión con el servidor para validar la cuenta.');
       return;
     }
-    must(target.pass===pHash,'Contraseña incorrecta para '+target.username);
-    session.uid=target.id;session.passHash=pHash;
-    localStorage.setItem('castillo_uid',String(target.id));
-    localStorage.setItem('castillo_pass',pHash);
-    identifySocket();
-    chime();
-    renderAll();
-    toast('¡Bienvenido de vuelta, '+target.username+'!');
+    const btn=document.querySelector('[data-do="login"]');
+    if(btn)btn.disabled=true;
+    let settled=false;
+    const timer=setTimeout(()=>{
+      if(settled)return;settled=true;if(btn)btn.disabled=false;
+      toast('El servidor no respondió. Comprueba la conexión e inténtalo de nuevo.');
+    },7000);
+    socket.emit('user:register',{username:name,pass:pHash,loginOnly:true},(res)=>{
+      if(settled)return;settled=true;clearTimeout(timer);if(btn)btn.disabled=false;
+      if(!res||!res.ok||!res.user){toast((res&&res.error)||'No se pudo validar la cuenta.');return;}
+      const u=res.user;
+      const i=db.users.findIndex(x=>Number(x.id)===Number(u.id));
+      if(i>=0)db.users[i]=u;else db.users.push(u);
+      session.uid=u.id;session.passHash=pHash;session.serverAuthenticated=true;
+      localStorage.setItem('castillo_uid',String(u.id));
+      localStorage.setItem('castillo_pass',pHash);
+      chime();renderAll();toast('¡Bienvenido de vuelta, '+u.username+'!');
+    });
   },
   logout(){
-    session.uid=null;session.passHash='';session.channel='global';
+    session.uid=null;session.passHash='';session.channel='global';session.serverAuthenticated=false;
     localStorage.removeItem('castillo_uid');
     localStorage.removeItem('castillo_pass');
     identifySocket();
@@ -2982,14 +2991,18 @@ const API={
     u.romancePref=normRomancePref(d.romancePref);
     u.birthDay=birthdayPart(d.birthDay,'day');
     u.birthMonth=birthdayPart(d.birthMonth,'month');
-    if(d.pass&&String(d.pass).trim().length>=3){
-      u.pass=hashPass(d.pass);
-      session.passHash=u.pass;
-      localStorage.setItem('castillo_pass',u.pass);
-    }
+    const nextPassHash=(d.pass&&String(d.pass).trim().length>=3)?hashPass(d.pass):'';
     if(!u.house&&d.house&&HOUSE(d.house)){u.house=d.house;fanfare();}
     chime();
-    commit(u.username+' actualizó su personaje');
+    const saveProfile=()=>commit(u.username+' actualizó su personaje');
+    if(nextPassHash){
+      socket.emit('user:changePassword',{pass:nextPassHash},(res)=>{
+        if(!res||!res.ok){toast((res&&res.error)||'No se pudo cambiar la contraseña.');return;}
+        session.passHash=nextPassHash;session.serverAuthenticated=true;
+        localStorage.setItem('castillo_pass',nextPassHash);
+        saveProfile();toast('Personaje y contraseña actualizados.');
+      });
+    }else saveProfile();
   },
   chooseHouse(id){const u=me();must(u&&!u.house,'Ya elegiste casa');u.house=id;fanfare();commit(u.username+' fue seleccionado en '+HOUSE(id).name);},
   cooldown(key){const u=me();if(!u)return 0;const last=(db.cooldowns[u.id]||{})[key]||0;return Math.max(0,COOLDOWN-(Date.now()-last))},
@@ -9151,7 +9164,7 @@ function pendingTradeOffersFor(uid) {
 }
 // Jugadores reales a los que se puede escribir o proponer intercambios.
 function realPlayersExcept(uid) {
-  return db.users.filter(x => !x.is_npc && Number(x.id) !== Number(uid) && x.pass);
+  return db.users.filter(x => !x.is_npc && Number(x.id) !== Number(uid) && (x.hasPass||x.pass));
 }
 
 /* ===== 1. CORREO POR LECHUZA ===== */

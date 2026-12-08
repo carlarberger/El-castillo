@@ -6,6 +6,9 @@ const http = require('http');
 const { Server } = require('socket.io');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const { promisify } = require('util');
+const scrypt = promisify(crypto.scrypt);
 const { MongoClient, ServerApiVersion } = require('mongodb');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
 
@@ -87,6 +90,27 @@ async function uploadImageToR2(base64Image, prefix = 'cromo') {
 }
 const AI_CACHE_MAX = 400;
 const AI_TIMEOUT_MS = 12000;
+const IMAGE_RATE_WINDOW_MS = 60 * 60 * 1000;
+const IMAGE_RATE_LIMIT = 6;
+const imageRequestBuckets = new Map();
+function limitImageGeneration(req, res, next) {
+  const now = Date.now();
+  const key = String(req.ip || req.socket.remoteAddress || 'unknown').slice(0, 100);
+  const recent = (imageRequestBuckets.get(key) || []).filter(at => now - at < IMAGE_RATE_WINDOW_MS);
+  if (recent.length >= IMAGE_RATE_LIMIT) {
+    res.setHeader('Retry-After', String(Math.ceil((IMAGE_RATE_WINDOW_MS - (now - recent[0])) / 1000)));
+    return res.status(429).json({ ok: false, error: 'Límite de generación alcanzado. Intenta más tarde.' });
+  }
+  recent.push(now);
+  imageRequestBuckets.set(key, recent);
+  // Limita el crecimiento si cambian muchas IPs en poco tiempo.
+  if (imageRequestBuckets.size > 5000) {
+    for (const [ip, times] of imageRequestBuckets) {
+      if (!times.some(at => now - at < IMAGE_RATE_WINDOW_MS)) imageRequestBuckets.delete(ip);
+    }
+  }
+  next();
+}
 
 /* ===== CEREBRO DE HOGWARTS: ARCHIVO CANÓNICO (RAG) ===== */
 // Se carga una sola vez al arrancar. Si el archivo falta o está corrupto, el juego
@@ -379,7 +403,7 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.post('/api/generate-cromo', async (req, res) => {
+app.post('/api/generate-cromo', limitImageGeneration, async (req, res) => {
   try {
     const cromoName = String((req.body && req.body.cromoName) || '').trim().slice(0, 80);
     const style = String((req.body && req.body.style) || 'retrato de fantasía, estilo cartoon').trim().slice(0, 200);
@@ -393,13 +417,13 @@ app.post('/api/generate-cromo', async (req, res) => {
     const msg = /no está configurado|no configurado/i.test(err.message)
       ? 'La generación de imágenes no está configurada en el servidor.'
       : 'No se pudo generar el retrato. Intenta de nuevo.';
-    res.status(500).json({ ok: false, error: msg, detail: err.message });
+    res.status(500).json({ ok: false, error: msg });
   }
 });
 
 // Patronus / Animago: genera un retrato con IA (Flux Schnell) y lo sube a R2.
 // Cachea por (tipo, forma, género) en db.spiritCache para no repetir generaciones.
-app.post('/api/generate-spirit', async (req, res) => {
+app.post('/api/generate-spirit', limitImageGeneration, async (req, res) => {
   try {
     const type = String((req.body && req.body.type) || '').trim().toLowerCase();
     const formName = String((req.body && req.body.formName) || '').trim().slice(0, 80);
@@ -432,7 +456,7 @@ app.post('/api/generate-spirit', async (req, res) => {
     const msg = /no está configurado|no configurado/i.test(err.message)
       ? 'La generación de imágenes no está configurada en el servidor.'
       : 'No se pudo invocar el espíritu. Intenta de nuevo.';
-    res.status(500).json({ ok: false, error: msg, detail: err.message });
+    res.status(500).json({ ok: false, error: msg });
   }
 });
 
@@ -3777,6 +3801,58 @@ function sanitizeState(state) {
 // pruebas de integración no contaminen el db.json real del proyecto.
 const DB_FILE = process.env.DB_FILE ? path.resolve(process.env.DB_FILE) : path.join(__dirname, 'db.json');
 let memoryState = sanitizeState(defaultDb());
+
+// Nunca enviar el secreto de autenticación del usuario a navegadores. `pass`
+// contiene el verificador heredado que el cliente presenta al iniciar sesión.
+function publicUser(user) {
+  if (!user || typeof user !== 'object') return user;
+  const { pass, ...safe } = user;
+  safe.hasPass = !!pass;
+  return safe;
+}
+function publicState(state) {
+  if (!state || typeof state !== 'object') return state;
+  return { ...state, users: (Array.isArray(state.users) ? state.users : []).map(publicUser) };
+}
+async function hashCredential(credential) {
+  const salt = crypto.randomBytes(16);
+  const derived = await scrypt(String(credential), salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  return `scrypt$${salt.toString('hex')}$${derived.toString('hex')}`;
+}
+const authRequestBuckets = new Map();
+const AUTH_RATE_WINDOW_MS = 60_000;
+const AUTH_RATE_LIMIT = 30;
+function allowAuthAttempt(socket) {
+  const now = Date.now();
+  const address = String(socket.handshake && socket.handshake.address || 'unknown').slice(0, 100);
+  const recent = (authRequestBuckets.get(address) || []).filter(at => now - at < AUTH_RATE_WINDOW_MS);
+  if (recent.length >= AUTH_RATE_LIMIT) return false;
+  recent.push(now);
+  authRequestBuckets.set(address, recent);
+  if (authRequestBuckets.size > 5000) {
+    for (const [ip, times] of authRequestBuckets) {
+      if (!times.some(at => now - at < AUTH_RATE_WINDOW_MS)) authRequestBuckets.delete(ip);
+    }
+  }
+  return true;
+}
+async function credentialsMatch(expected, received) {
+  if (typeof expected !== 'string' || typeof received !== 'string' || !expected || received.length > 200) return false;
+  if (expected.startsWith('scrypt$')) {
+    const [, saltHex, hashHex] = expected.split('$');
+    if (!/^[a-f0-9]{32}$/i.test(saltHex || '') || !/^[a-f0-9]{128}$/i.test(hashHex || '')) return false;
+    const salt = Buffer.from(saltHex, 'hex');
+    const stored = Buffer.from(hashHex, 'hex');
+    const candidate = await scrypt(received, salt, stored.length, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+    return crypto.timingSafeEqual(stored, candidate);
+  }
+  // Compatibilidad con verificadores antiguos: se actualizan a scrypt al primer login correcto.
+  const expectedBytes = Buffer.from(expected);
+  const receivedBytes = Buffer.from(received);
+  return expectedBytes.length === receivedBytes.length && expectedBytes.length > 0
+    && crypto.timingSafeEqual(expectedBytes, receivedBytes);
+}
+
 if (fs.existsSync(DB_FILE)) {
   try {
     memoryState = sanitizeState(JSON.parse(fs.readFileSync(DB_FILE, 'utf8')));
@@ -3863,7 +3939,7 @@ async function generateChronicleForMatch(matchId) {
     });
     memoryState.prophetChronicles = memoryState.prophetChronicles.slice(0, 20);
     await saveState(memoryState);
-    io.emit('sync_db', { db: memoryState, reason: null });
+    io.emit('sync_db', { db: publicState(memoryState), reason: null });
     io.emit('quidditch:chronicle', { matchId: String(matchId), chronicle, match: { a: again.a, b: again.b, sa: again.sa, sb: again.sb, winner: again.winner } });
   } catch (err) {
     console.error('Error generando la crónica del partido:', err.message);
@@ -4398,7 +4474,7 @@ function emitPresence() {
 io.on('connection', async (socket) => {
   try {
     const currentState = await loadState();
-    socket.emit('init_db', currentState);
+    socket.emit('init_db', publicState(currentState));
     // Catálogos de la Tanda 2 (páginas, aritmancia, pasadizos, constelaciones,
     // cofres): el servidor es la fuente de verdad de sus definiciones.
     socket.emit('exploration:catalog', PHASE2_CATALOGS);
@@ -4439,10 +4515,11 @@ io.on('connection', async (socket) => {
     socket.on('user:register', async (payload, ack) => {
       const reply = (res) => { if (typeof ack === 'function') ack(res); };
       try {
+        if (!allowAuthAttempt(socket)) return reply({ ok: false, error: 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.' });
         const rawName = String((payload && payload.username) || '').replace(/[<>&"']/g, '').trim().slice(0, 18);
         const pass = String((payload && payload.pass) || '').trim();
         if (!rawName) return reply({ ok: false, error: 'Escribe un nombre para tu personaje.' });
-        if (pass.length < 3) return reply({ ok: false, error: 'La contraseña debe tener al menos 3 caracteres.' });
+        if (pass.length < 3 || pass.length > 200) return reply({ ok: false, error: 'La contraseña debe tener entre 3 y 200 caracteres.' });
 
         const state = memoryState;
         state.users = Array.isArray(state.users) ? state.users : [];
@@ -4453,10 +4530,13 @@ io.on('connection', async (socket) => {
           if (existing.is_npc) {
             return reply({ ok: false, error: 'Ese nombre pertenece a un alumno NPC. Elige otro.' });
           }
-          if (existing.pass && existing.pass !== pass) {
+          if (!existing.pass) {
+            return reply({ ok: false, error: 'Ese personaje no tiene una contraseña configurada. Contacta al profesorado para recuperar la cuenta.' });
+          }
+          if (!await credentialsMatch(existing.pass, pass)) {
             return reply({ ok: false, error: 'Ese personaje ya existe y la contraseña no coincide.' });
           }
-          existing.pass = pass;
+          if (!existing.pass.startsWith('scrypt$')) existing.pass = await hashCredential(pass);
           if (payload.look && typeof payload.look === 'object') existing.look = { ...existing.look, ...payload.look };
           if (payload.gender) existing.gender = normGender(payload.gender);
           if (payload.romancePref) existing.romancePref = normRomancePref(payload.romancePref);
@@ -4472,9 +4552,12 @@ io.on('connection', async (socket) => {
           socket.data.userId = existing.id;
           socket.join('user:' + existing.id);
           registerPresence(existing.id);
-          io.emit('sync_db', { db: memoryState, reason: null });
-          return reply({ ok: true, user: existing, existing: true });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
+          socket.data.authenticated = true;
+          return reply({ ok: true, user: publicUser(existing), existing: true });
         }
+
+        if (payload && payload.loginOnly) return reply({ ok: false, error: 'No existe ningún personaje con ese nombre.' });
 
         registerSeq = (registerSeq + 1) % 1000;
         let uniqueId = Date.now() * 1000 + registerSeq;
@@ -4492,7 +4575,7 @@ io.on('connection', async (socket) => {
           false,
           payload.look || null,
           false,
-          pass,
+          await hashCredential(pass),
           chosenHouse || 'comedor'
         );
         if (payload.pet) newUser.pet = payload.pet;
@@ -4515,8 +4598,9 @@ io.on('connection', async (socket) => {
         registerPresence(newUser.id);
 
         console.log(`✨ Registro atómico completado: ${newUser.username} (ID ${newUser.id})`);
-        io.emit('sync_db', { db: memoryState, reason: `Nuevo alumno: ${newUser.username}` });
-        return reply({ ok: true, user: newUser });
+        io.emit('sync_db', { db: publicState(memoryState), reason: `Nuevo alumno: ${newUser.username}` });
+        socket.data.authenticated = true;
+        return reply({ ok: true, user: publicUser(newUser) });
       } catch (err) {
         console.error('Error en user:register:', err);
         return reply({ ok: false, error: 'Error interno al crear el personaje.' });
@@ -4527,6 +4611,8 @@ io.on('connection', async (socket) => {
     let lastSyncAt = 0;
 
     socket.on('sync_db', async (data) => {
+      // El estado global solo lo puede sincronizar un socket autenticado.
+      if (!socket.data.authenticated || !socket.data.userId) return;
       const now = Date.now();
       if (now - lastSyncAt < 50) return;
       lastSyncAt = now;
@@ -4639,11 +4725,24 @@ io.on('connection', async (socket) => {
             if (u && !u.is_npc && Number(u.id) === newCharId) { u.newChar = true; break; }
           }
         }
+        // La creación de cuentas pasa por user:register, que verifica la clave.
+        // Un autosave no puede inyectar usuarios nuevos ni cambiar sus claves.
+        const trustedUserIds = new Set(serverUsers.map(user => Number(user.id)));
+        const trustedUsers = liveUsers
+          .filter(u => u && trustedUserIds.has(Number(u.id)))
+          .map(u => {
+            const safe = { ...u };
+            delete safe.hasPass;
+            const authoritative = serverUsers.find(current => Number(current.id) === Number(safe.id));
+            if (authoritative) safe.pass = authoritative.pass || '';
+            else delete safe.pass;
+            return safe;
+          });
         const remaps = new Map();
-        data.db.users = mergeUsers(serverUsers, liveUsers, data.db.deletedUserIds, remaps);
+        data.db.users = mergeUsers(serverUsers, trustedUsers, data.db.deletedUserIds, remaps);
         if (!data.db.users.some(isRealUser) && serverUsers.some(isRealUser)) {
           console.log('⛔ sync_db rechazado: eliminaría a todos los jugadores reales.');
-          socket.emit('sync_db', { db: memoryState, reason: 'Corrección del servidor (Protección de datos)' });
+          socket.emit('sync_db', { db: publicState(memoryState), reason: 'Corrección del servidor (Protección de datos)' });
           return;
         }
         // Personajes realmente nuevos (id que el servidor no conocía como jugador
@@ -4687,8 +4786,8 @@ io.on('connection', async (socket) => {
         // se le envía sin `reason` (ya conoce su propia acción, no debe repetir
         // el aviso "En vivo") pero con el `remap` de id si lo hubo; los demás
         // reciben el motivo para el aviso en vivo.
-        socket.emit('sync_db', { db: memoryState, reason: null, remaps: remaps.size ? Object.fromEntries(remaps) : null });
-        socket.broadcast.emit('sync_db', { db: memoryState, reason: data.reason || null });
+        socket.emit('sync_db', { db: publicState(memoryState), reason: null, remaps: remaps.size ? Object.fromEntries(remaps) : null });
+        socket.broadcast.emit('sync_db', { db: publicState(memoryState), reason: data.reason || null });
       }
     });
 
@@ -4699,14 +4798,38 @@ io.on('connection', async (socket) => {
     // envía `identify` antes de que el usuario exista en el servidor.
 
 
-    socket.on('identify', async (data) => {
+    socket.on('identify', async (data, ack) => {
+      const reply = result => { if (typeof ack === 'function') ack(result); };
       const uid = Number(data && data.userId);
-      // Sale de las salas anteriores antes de entrar en la nueva.
+      // Sale de salas e identidad anteriores antes de validar la nueva sesión.
       for (const room of Array.from(socket.rooms)) {
         if (room !== socket.id && room.startsWith('user:')) socket.leave(room);
       }
-      if (!uid) return;
+      const previousUid = Number(socket.data.userId) || 0;
+      if (previousUid) {
+        const n = (onlineUsers.get(previousUid) || 1) - 1;
+        if (n <= 0) onlineUsers.delete(previousUid); else onlineUsers.set(previousUid, n);
+      }
+      socket.data.userId = null;
+      socket.data.authenticated = false;
+      if (!uid) {
+        socket.data.presenceUid = null;
+        if (previousUid) emitPresence();
+        return reply({ ok: true, loggedOut: true });
+      }
+      const target = memoryState.users.find(user => Number(user.id) === uid && !user.is_npc);
+      const credential = String((data && data.credential) || '');
+      if (!target || !await credentialsMatch(target.pass, credential)) {
+        socket.data.presenceUid = null;
+        if (previousUid) emitPresence();
+        return reply({ ok: false, error: 'Sesión no válida. Inicia sesión de nuevo.' });
+      }
+      if (!target.pass.startsWith('scrypt$')) {
+        try { target.pass = await hashCredential(credential); await saveState(memoryState); }
+        catch (err) { console.error('No se pudo migrar el verificador de contraseña:', err.message); }
+      }
       socket.data.userId = uid;
+      socket.data.authenticated = true;
       socket.join('user:' + uid);
 
       // Presencia: registra al jugador real como conectado ahora mismo.
@@ -4715,13 +4838,14 @@ io.on('connection', async (socket) => {
       } catch (err) {
         console.error('Error registrando presencia:', err.message);
       }
+      reply({ ok: true });
 
       // Al identificarse el jugador se comprueba si hoy es su cumpleaños.
       try {
         const res = grantBirthdayIfDue(memoryState, uid);
         if (res) {
           await saveState(memoryState);
-          io.emit('sync_db', { db: memoryState, reason: null });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
           io.to('user:' + uid).emit('birthday_greeting', res);
         }
       } catch (err) {
@@ -4744,6 +4868,26 @@ io.on('connection', async (socket) => {
         }
       } catch (err) {
         console.error('Error avisando de lechuzas de NPC pendientes:', err.message);
+      }
+    });
+
+    socket.on('user:changePassword', async (payload, ack) => {
+      const reply = result => { if (typeof ack === 'function') ack(result); };
+      const uid = Number(socket.data && socket.data.userId);
+      const user = uid && socket.data.authenticated
+        ? memoryState.users.find(item => Number(item.id) === uid && !item.is_npc)
+        : null;
+      const nextPass = String((payload && payload.pass) || '').trim();
+      if (!user) return reply({ ok: false, error: 'Inicia sesión para cambiar la contraseña.' });
+      if (nextPass.length < 3 || nextPass.length > 200) return reply({ ok: false, error: 'La contraseña no es válida.' });
+      try {
+        user.pass = await hashCredential(nextPass);
+        await saveState(memoryState);
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
+        reply({ ok: true });
+      } catch (err) {
+        console.error('Error cambiando contraseña:', err.message);
+        reply({ ok: false, error: 'No se pudo guardar la contraseña.' });
       }
     });
 
@@ -5050,7 +5194,7 @@ io.on('connection', async (socket) => {
             state.users
           );
           await saveState(state);
-          io.emit('sync_db', { db: memoryState, reason: null });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
         }
 
         const payload = {
@@ -5087,7 +5231,7 @@ io.on('connection', async (socket) => {
 
         try {
           await saveState(state);
-          io.emit('sync_db', { db: memoryState, reason: null });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
         } catch (err) {
           console.error('Error guardando la respuesta de amistad:', err.message);
         }
@@ -5159,7 +5303,7 @@ io.on('connection', async (socket) => {
         state.letters = sanitizeLetters(state, state.letters);
 
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         io.to('user:' + to).emit('new_letter', {
           id: letter.id, from, fromName: sender.username, hasGift: !!gift, message
         });
@@ -5193,7 +5337,7 @@ io.on('connection', async (socket) => {
         letter.read = true;
 
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('letter_claimed', {
           letterId,
           granted,
@@ -5238,7 +5382,7 @@ io.on('connection', async (socket) => {
         state.tradeOffers = sanitizeTradeOffers(state, state.tradeOffers);
 
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         io.to('user:' + to).emit('new_trade_offer', {
           id: offer.id, from, fromName: sender.username,
           giveCromoId: offer.giveCromoId, wantCromoId: offer.wantCromoId
@@ -5265,7 +5409,7 @@ io.on('connection', async (socket) => {
         if (!accept) {
           offer.status = 'rejected';
           await saveState(state);
-          io.emit('sync_db', { db: memoryState, reason: null });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
           io.to('user:' + Number(offer.from)).emit('trade_result', { offerId, accepted: false, byId: uid });
           return;
         }
@@ -5285,7 +5429,7 @@ io.on('connection', async (socket) => {
         if (countOf(giver, offer.giveCromoId) < 1 || countOf(taker, offer.wantCromoId) < 1) {
           offer.status = 'cancelled';
           await saveState(state);
-          io.emit('sync_db', { db: memoryState, reason: null });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
           socket.emit('trade_error', { message: 'Ya no tenéis los cromos acordados.' });
           return;
         }
@@ -5305,7 +5449,7 @@ io.on('connection', async (socket) => {
         offer.status = 'accepted';
 
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         io.to('user:' + Number(offer.from)).emit('trade_result', { offerId, accepted: true, byId: uid, byName: taker.username });
         io.to('user:' + uid).emit('trade_result', { offerId, accepted: true, byId: Number(offer.from), byName: giver.username });
       } catch (err) {
@@ -5335,7 +5479,7 @@ io.on('connection', async (socket) => {
         u.socialCooldowns = (u.socialCooldowns && typeof u.socialCooldowns === 'object') ? u.socialCooldowns : {};
         u.socialCooldowns[cdKey] = Date.now() + cooldownMs;
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('social:result', {
           ok: true, kind, label: def.label, icon: def.icon,
           attr: def.attr, points: def.points,
@@ -5354,7 +5498,7 @@ io.on('connection', async (socket) => {
         const res = vaultDeposit(u, data && data.amount);
         if (!res.ok) { socket.emit('bank:error', { message: res.message }); return; }
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('bank:result', { ok: true, action: 'deposit', moved: res.moved, vault: u.vault, galeones: u.galeones });
       } catch (err) {
         console.error('Error en el depósito de Gringotts:', err.message);
@@ -5367,7 +5511,7 @@ io.on('connection', async (socket) => {
         const res = vaultWithdraw(u, data && data.amount);
         if (!res.ok) { socket.emit('bank:error', { message: res.message }); return; }
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('bank:result', { ok: true, action: 'withdraw', moved: res.moved, vault: u.vault, galeones: u.galeones });
       } catch (err) {
         console.error('Error en el retiro de Gringotts:', err.message);
@@ -5404,7 +5548,7 @@ io.on('connection', async (socket) => {
         state.itemTrades.push(offer);
         state.itemTrades = sanitizeItemTrades(state, state.itemTrades);
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         io.to('user:' + to).emit('trade:newOffer', {
           id: offer.id, from, fromName: sender.username,
           giveItemId: offer.giveItemId, giveQty: offer.giveQty,
@@ -5427,12 +5571,12 @@ io.on('connection', async (socket) => {
         const res = executeItemTrade(state, offerId, uid, accept);
         if (!res.ok) {
           await saveState(state);
-          io.emit('sync_db', { db: memoryState, reason: null });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
           socket.emit('trade:error', { message: res.message || 'No se pudo completar el intercambio.' });
           return;
         }
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         if (res.accepted) {
           io.to('user:' + Number(res.offer.from)).emit('trade:result', { offerId, accepted: true, byId: uid, byName: res.taker.username });
           io.to('user:' + uid).emit('trade:result', { offerId, accepted: true, byId: Number(res.offer.from), byName: res.giver.username });
@@ -5464,7 +5608,7 @@ io.on('connection', async (socket) => {
         rel.friendshipScore = Math.min(100, (Number(rel.friendshipScore) || 0) + affinity);
         state.relations[key] = rel;
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('gift:result', {
           ok: true, npcId: npc.id, npcName: npc.username, itemId,
           affinity, favorite, friendship: rel.friendshipScore,
@@ -5492,7 +5636,7 @@ io.on('connection', async (socket) => {
         const club = awardClubXp(u, 'dragon', rw.clubXp);
         const newly = syncTitleUnlocks(u);
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('flight:hoopsResult', {
           ok: true, rings: rw.rings, xp: rw.xp, galeones: rw.galeones,
           club, newTitles: newly, flight_xp: u.flight_xp, galeones_total: u.galeones
@@ -5532,7 +5676,7 @@ io.on('connection', async (socket) => {
         match.bets.push({ uid: u.id, house, amount, at: Date.now() });
         match.bets = sanitizeMatchBets(match.bets, match);
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('quidditch:betResult', { ok: true, matchId, house, amount, galeones: u.galeones, payout: amount * b.payout });
       } catch (err) {
         console.error('Error registrando la apuesta de Quidditch:', err.message);
@@ -5558,7 +5702,7 @@ io.on('connection', async (socket) => {
         h.claimed = true;
         reconcileHousePoints(state);
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('quidditch:weeklyResult', { ok: true, house: u.house, galeones: w.rewardGaleones, points: w.rewardPoints });
       } catch (err) {
         console.error('Error reclamando el desafío semanal:', err.message);
@@ -5593,7 +5737,7 @@ io.on('connection', async (socket) => {
         });
         reconcileHousePoints(state);
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         io.emit('quidditch:closure', summary);
       } catch (err) {
         console.error('Error en la ceremonia de clausura:', err.message);
@@ -5668,7 +5812,7 @@ io.on('connection', async (socket) => {
           if (!u.is_admin) { socket.emit('ball:error', { message: 'Solo el Director/Profesorado puede convocar el baile.' }); return; }
           state.ball = { active: true, startedBy: u.id, startedByName: u.username, startedAt: Date.now(), invitations: [], dances: [] };
           await saveState(state);
-          io.emit('sync_db', { db: memoryState, reason: null });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
           io.emit('ball:state', { ball: state.ball });
           io.emit('ball:announce', { message: `🎺 ¡${u.username} ha convocado el Baile de Navidad en el Gran Comedor! Busca tu acompañante.` });
           return;
@@ -5677,7 +5821,7 @@ io.on('connection', async (socket) => {
           if (!u.is_admin) { socket.emit('ball:error', { message: 'Solo el Director/Profesorado puede cerrar el baile.' }); return; }
           state.ball = emptyBall();
           await saveState(state);
-          io.emit('sync_db', { db: memoryState, reason: null });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
           io.emit('ball:state', { ball: state.ball });
           return;
         }
@@ -5692,7 +5836,7 @@ io.on('connection', async (socket) => {
           state.ball.invitations.push({ from: u.id, to: toId, at: Date.now(), accepted: false });
           state.ball.invitations = state.ball.invitations.slice(-60);
           await saveState(state);
-          io.emit('sync_db', { db: memoryState, reason: null });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
           io.to('user:' + toId).emit('ball:invited', { from: u.id, fromName: u.username });
           socket.emit('ball:inviteSent', { to: toId, toName: to.username });
           return;
@@ -5703,7 +5847,7 @@ io.on('connection', async (socket) => {
           if (!inv) { socket.emit('ball:error', { message: 'Esa invitación ya no está disponible.' }); return; }
           inv.accepted = true;
           await saveState(state);
-          io.emit('sync_db', { db: memoryState, reason: null });
+          io.emit('sync_db', { db: publicState(memoryState), reason: null });
           const other = state.users.find(x => x.id === fromId);
           io.to('user:' + fromId).emit('ball:accepted', { byId: u.id, byName: u.username });
           socket.emit('ball:accepted', { byId: fromId, byName: other ? other.username : 'tu pareja' });
@@ -5775,7 +5919,7 @@ io.on('connection', async (socket) => {
         });
         reconcileHousePoints(state);
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         io.emit('ball:state', { ball: state.ball });
         socket.emit('ball:danceResult', {
           ok: true, hits, total: b.patternLength, galeones: b.galeones,
@@ -5804,7 +5948,7 @@ io.on('connection', async (socket) => {
         const year = clampSchoolYear(state.schoolYear);
         const hunt = await startTreasureHunt(state, year);
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         io.emit('treasure:state', { hunt: state.treasureHunt });
         io.emit('treasure:announce', { message: '🖼️ Un cuadro parlante ha lanzado un acertijo: ¡el primero en hallar el objeto ganará el bote de Galeones!' });
       } catch (err) {
@@ -5844,7 +5988,7 @@ io.on('connection', async (socket) => {
         });
         reconcileHousePoints(state);
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         io.emit('treasure:state', { hunt: state.treasureHunt });
         io.emit('treasure:won', { winner: u.username, winnerId: u.id, pot, roomName: hunt.roomName, objectLabel: hunt.objectLabel, objectIcon: hunt.objectIcon });
       } catch (err) {
@@ -5863,7 +6007,7 @@ io.on('connection', async (socket) => {
         if (!roomId) { socket.emit('prank:error', { message: 'Sitúate en un pasillo para preparar la broma.' }); return; }
         state.prank = { active: true, roomId, roomName: roomNameOf(roomId), targetLabel: target.label, startedBy: u.id, startedByName: u.username, startedAt: Date.now(), placements: [], totalPlacements: 0 };
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('prank:started', { prank: state.prank, target });
       } catch (err) {
         console.error('Error iniciando la broma:', err.message);
@@ -5920,7 +6064,7 @@ io.on('connection', async (socket) => {
         });
         reconcileHousePoints(state);
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('prank:result', {
           ok: true, placed, galeones, club, cosmetic, title,
           clubXp: placed * b.clubXpPerPlacement, totalPlacements: p.totalPlacements
@@ -5948,7 +6092,7 @@ io.on('connection', async (socket) => {
           startedAt: now, endsAt: now + b.durationMs, lastDecayAt: now, endedReason: null, repelledBy: null
         };
         await saveState(state);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         io.emit('raid:state', { raid: state.dementorRaid });
         io.emit('raid:alert', { message: '👻 ¡Dementores descienden sobre el castillo! ¡Todos a lanzar Expecto Patronum para sostener el escudo!' });
       } catch (err) {
@@ -6314,7 +6458,7 @@ io.on('connection', async (socket) => {
         u.wand = wand;
         const newly = syncTitleUnlocks(u);
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('wand:result', { ok: true, wand, wandRedos: u.wandRedos, title: u.title, newTitles: newly, profile: profileSummary(u) });
       } catch (err) {
         console.error('Error en la ceremonia de la varita:', err.message);
@@ -6366,7 +6510,7 @@ io.on('connection', async (socket) => {
         u.bestiary.push(id);
         const newly = syncTitleUnlocks(u);
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('profile:update', { ...profileSummary(u), event: 'creature', creatureId: id, newTitles: newly });
       } catch (err) {
         console.error('Error registrando criatura:', err.message);
@@ -6437,7 +6581,7 @@ io.on('connection', async (socket) => {
         const newly = syncTitleUnlocks(u);
         reconcileHousePoints(memoryState);
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('potion:result', {
           ok: true, recipeId, potion: { id: recipe.id, name: recipe.name, icon: recipe.icon },
           reward: { points: b.housePoints, galeones: b.galeones, xp: b.xp, sabiduria: 1 },
@@ -6482,7 +6626,7 @@ io.on('connection', async (socket) => {
         const newly = syncTitleUnlocks(u);
         reconcileHousePoints(memoryState);
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('herbology:result', {
           ok: true, plantId, plant: { id: plant.id, name: plant.name, icon: plant.icon },
           reward: { points: b.housePoints, galeones: b.galeones, xp: b.xp, empatia: 1 },
@@ -6513,7 +6657,7 @@ io.on('connection', async (socket) => {
         await saveState(memoryState);
         socket.emit('club:update', { clubId, clubs: clubSummary(u), club, newTitles: club.newTitles });
         // Si la XP de club desbloqueó títulos, se reflejan en el estado global.
-        if (club.newTitles && club.newTitles.length) io.emit('sync_db', { db: memoryState, reason: null });
+        if (club.newTitles && club.newTitles.length) io.emit('sync_db', { db: publicState(memoryState), reason: null });
       } catch (err) {
         console.error('Error registrando clase para clubes:', err.message);
       }
@@ -6621,7 +6765,7 @@ io.on('connection', async (socket) => {
         }
         reconcileHousePoints(memoryState);
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('exam:result', {
           ok: true, examType: sess.examType, subjectKey, score, correct, total: sess.questions.length,
           passed: true, distinction,
@@ -6710,7 +6854,7 @@ io.on('connection', async (socket) => {
         if (verdict.success) u.defenseGraceUntil = Date.now() + 30000;
         reconcileHousePoints(memoryState);
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('defense:result', {
           ok: true, success: verdict.success, quality: verdict.quality, reply: verdict.reply,
           penalty, reward, professor: profName, profile: profileSummary(u)
@@ -6756,7 +6900,7 @@ io.on('connection', async (socket) => {
         memoryState.log.length = Math.min(memoryState.log.length, 15);
         reconcileHousePoints(memoryState);
         await saveState(memoryState);
-        io.emit('sync_db', { db: memoryState, reason: null });
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
         socket.emit('world:magicFindResult', { found: true, find: f, room: roomId, tangible, encounter, inventory: u.inv });
       } catch (err) {
         console.error('Error en hallazgo mágico:', err.message);
@@ -6798,7 +6942,7 @@ if (require.main === module) setInterval(async () => {
       }
     }
     await saveState(memoryState);
-    io.emit('sync_db', { db: memoryState, reason: null });
+    io.emit('sync_db', { db: publicState(memoryState), reason: null });
   } catch (err) {
     console.error('Error en el ciclo de la incursión:', err.message);
   }
@@ -6864,7 +7008,7 @@ if (require.main === module) setInterval(async () => {
       await saveState(state);
     }
 
-    io.emit('sync_db', { db: memoryState, reason: null });
+    io.emit('sync_db', { db: publicState(memoryState), reason: null });
   } catch (err) {
     console.error('Error en turno autónomo de bot:', err.message);
   }
@@ -6913,7 +7057,7 @@ async function npcLetterTick() {
     }
 
     await saveState(state);
-    io.emit('sync_db', { db: memoryState, reason: null });
+    io.emit('sync_db', { db: publicState(memoryState), reason: null });
     console.log(`🦉 ${created.length} lechuza(s) automática(s) de NPC enviadas.`);
   } catch (err) {
     console.error('Error en el ciclo de lechuzas de NPC:', err.message);
@@ -6961,6 +7105,13 @@ process.on('uncaughtException', (e) => console.error('⚠️ UncaughtException:'
 // Exporta los helpers puros para las pruebas automatizadas (el servidor no
 // arranca si el módulo se importa con require()).
 module.exports = {
+  server,
+  io,
+  publicUser,
+  publicState,
+  credentialsMatch,
+  hashCredential,
+  getMemoryState: () => memoryState,
   applyLetterGiftToUser,
   grantLetterGift,
   reconcileLetterGrants,
