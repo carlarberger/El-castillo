@@ -80,8 +80,14 @@ test('parchment profile, diploma, 3D viewers and connection/auth safeguards are 
   for (const tab of ['PERSONAJE', 'MAGIA', 'EVENTOS', 'EXPEDIENTE']) assert.ok(clientSource.includes(tab));
   assert.match(clientSource, /function renderCharacter3D\(/);
   assert.match(clientSource, /function renderWand3D\(/);
-  assert.match(clientSource, /three@0\.160\.0\/build\/three\.min\.js/);
+  assert.match(clientSource, /import\('https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.160\.0\/build\/three\.module\.min\.js'\)/);
+  assert.doesNotMatch(clientSource, /three@0\.160\.0\/build\/three\.min\.js/);
   assert.match(clientSource, /new THREE\.LatheGeometry/);
+  const classListStart = clientSource.indexOf('Object.entries(ACTS).map(([k,a])=>{');
+  const classListEnd = clientSource.indexOf('function renderTeams()', classListStart);
+  const classList = classListStart >= 0 && classListEnd >= 0 ? clientSource.slice(classListStart, classListEnd) : '';
+  assert.ok(classList.includes("${k==='defensa'&&db.weather==='luna_llena'&&userYear(u)>=3?'<span class=\"pill gold\">🌕 Lupin: +5 pts extra"));
+  assert.doesNotMatch(classList, /\$\{key==='defensa'/);
   assert.match(clientSource, /toDataURL\('image\/png'\)/);
   assert.match(clientSource, /socket\.emit\('profile:view'/);
   assert.match(serverSource, /socket\.on\('profile:view'/);

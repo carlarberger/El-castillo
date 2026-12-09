@@ -4395,7 +4395,7 @@ function renderPlay(){
     else if(s.st==='closed'){badge='<span class="pill off">Cerrada</span>';info=`Abre el ${DAYL[s.day].toLowerCase()} a las ${s.slot.from}`}
     else{badge='<span class="pill off">Sin clase</span>';info='No hay clase esta semana'}
     
-    return `<div class="act"><div class="row" style="justify-content:space-between"><h4>${a.name}</h4>${badge}</div>${key==='defensa'&&db.weather==='luna_llena'&&userYear(u)>=3?'<span class="pill gold">🌕 Lupin: +5 pts extra</span>':''}
+    return `<div class="act"><div class="row" style="justify-content:space-between"><h4>${a.name}</h4>${badge}</div>${k==='defensa'&&db.weather==='luna_llena'&&userYear(u)>=3?'<span class="pill gold">🌕 Lupin: +5 pts extra</span>':''}
       <div class="box" style="padding:8px; margin:4px 0; border-left:3px solid var(--gold)">
         <p style="font-size:13px;font-weight:700;color:var(--gold)">${esc(spec.topic)}</p>
         <p class="muted" style="font-size:12px">${esc(spec.desc)}</p>
@@ -5057,13 +5057,9 @@ function profileWoodColor(id){return ({acebo:'#744019',sauce:'#704c3d',abedul:'#
 function loadThreeForProfile(){
   if(window.THREE)return Promise.resolve(window.THREE);
   if(window.__elCastilloThreePromise)return window.__elCastilloThreePromise;
-  window.__elCastilloThreePromise=new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';script.async=true;script.crossOrigin='anonymous';
-    const timer=setTimeout(()=>{script.remove();reject(new Error('Three.js tardó demasiado'));},12000);
-    script.onload=()=>{clearTimeout(timer);window.THREE?resolve(window.THREE):reject(new Error('Three.js no está disponible'));};
-    script.onerror=()=>{clearTimeout(timer);reject(new Error('No se pudo cargar Three.js'));};
-    document.head.appendChild(script);
-  });
+  window.__elCastilloThreePromise=import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js')
+    .then(mod=>{window.THREE=mod;return mod;})
+    .catch(err=>{window.__elCastilloThreePromise=null;throw err;});
   return window.__elCastilloThreePromise;
 }
 function profileWebGLAvailable(){
