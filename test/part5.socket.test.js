@@ -228,6 +228,17 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
 
   const identifiedAgain = await emitAck(socket, 'identify', { userId: 987654321, credential: 'test-verifier' });
   assert.equal(identifiedAgain.ok, true);
+  const profileTarget = getMemoryState().users.find(user => user.username === 'SocketNew');
+  const profileUpdatePromise = new Promise(resolve => socket.once('profile:viewsUpdated', resolve));
+  const profileView = await emitAck(socket, 'profile:view', { targetId: profileTarget.id });
+  const profileUpdate = await profileUpdatePromise;
+  assert.equal(profileView.ok, true);
+  assert.equal(profileView.counted, true);
+  assert.equal(profileView.profileViews, 1);
+  assert.equal(profileUpdate.targetId, profileTarget.id);
+  assert.equal(profileUpdate.profileViews, 1);
+  const selfProfileView = await emitAck(socket, 'profile:view', { targetId: 987654321 });
+  assert.equal(selfProfileView.ok, false, 'profile views only count when another student opens the profile');
   const stateForMatch = getMemoryState();
   const quidditchPartner = stateForMatch.users.find(user => user.username === 'SocketNew');
   quidditchPartner.house = 'ravenclaw';

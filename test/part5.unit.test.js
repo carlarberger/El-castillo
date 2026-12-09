@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { publicUser, publicState, credentialsMatch, hashCredential, timingSafeTextEqual } = require('../server');
+const { publicUser, publicState, credentialsMatch, hashCredential, timingSafeTextEqual, defaultDb, sanitizeState } = require('../server');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -12,6 +12,13 @@ test('publicUser removes the credential verifier and exposes only its presence',
   assert.equal(result.hasPass, true);
   assert.equal(Object.hasOwn(result, 'pass'), false);
   assert.equal(source.pass, 'hp_private_verifier', 'sanitizing must not mutate persisted state');
+});
+
+test('new and sanitized users initialize a nonnegative profile view counter', () => {
+  const initial = defaultDb();
+  assert.ok(initial.users.every(user => user.profileViews === 0));
+  const state = sanitizeState({ users: [{ id: 987, username: 'Visita', points: 0, flight_xp: 0, profileViews: -8 }], schoolYear: 1 });
+  assert.equal(state.users.find(user => user.id === 987).profileViews, 0);
 });
 
 test('publicState sanitizes every user without mutating the original state', () => {
@@ -58,12 +65,36 @@ test('canon mechanics have strict year guards and PWA metadata is wired', () => 
   assert.ok(manifest.icons.some(icon => icon.src === 'app-icon.svg' && icon.sizes === 'any'));
   assert.match(clientSource, /profileYear>=1/);
   assert.match(clientSource, /profileYear>=4/);
-  assert.match(clientSource, /profileYear>=3&&u\.timeTurnerOwned/);
+  assert.match(clientSource, /isOwn&&profileYear>=3&&user\.timeTurnerOwned/);
   assert.match(clientSource, /if\(Number\(db\.schoolYear\)===4\)/);
   assert.match(serverSource, /Date\.now\(\) - \(Number\(memoryState\.weatherChangedAt\)/);
   assert.match(serverSource, /socket\.on\('item:timeTurner'/);
   assert.match(serverSource, /socket\.on\('triwizard:solve'/);
   assert.doesNotMatch(clientSource, /API\.resolve\(m\.id\)/, 'client no longer resolves Quidditch rounds');
+});
+
+test('parchment profile, diploma, 3D viewers and connection/auth safeguards are wired', () => {
+  const clientSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const serverSource = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(clientSource, /openModal\(html,true,'parchment-modal'\)/);
+  for (const tab of ['PERSONAJE', 'MAGIA', 'EVENTOS', 'EXPEDIENTE']) assert.ok(clientSource.includes(tab));
+  assert.match(clientSource, /function renderCharacter3D\(/);
+  assert.match(clientSource, /function renderWand3D\(/);
+  assert.match(clientSource, /three@0\.160\.0\/build\/three\.min\.js/);
+  assert.match(clientSource, /new THREE\.LatheGeometry/);
+  assert.match(clientSource, /toDataURL\('image\/png'\)/);
+  assert.match(clientSource, /socket\.emit\('profile:view'/);
+  assert.match(serverSource, /socket\.on\('profile:view'/);
+  assert.match(serverSource, /profileViews = Math\.max/);
+  assert.match(serverSource, /currentState = memoryState/);
+  assert.match(serverSource, /loadErr[\s\S]*currentState = memoryState/);
+  assert.match(serverSource, /socket\.on\('admin:auth'/);
+  assert.match(serverSource, /generateImageWithAI\(prompt\)/);
+  assert.match(serverSource, /uploadImageToR2\(base64Image\)/);
+  const loginEnterStart = clientSource.indexOf("if(e.key==='Enter'&&$('loginPass')");
+  const loginEnterListener = loginEnterStart >= 0 ? clientSource.slice(clientSource.lastIndexOf("document.addEventListener('keydown'", loginEnterStart), clientSource.indexOf('\n});', loginEnterStart) + 4) : '';
+  assert.match(loginEnterListener, /API\.login\(\$\('loginName'\)\.value,\$\('loginPass'\)\.value\)/);
+  assert.doesNotMatch(loginEnterListener, /closeModal\(\)/, 'Enter keeps the login modal open until the server confirms success');
 });
 
 test('admin password comparison handles both matching and mismatching values', () => {

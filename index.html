@@ -698,6 +698,51 @@ footer{padding:36px 0 0;text-align:center;color:var(--muted);font-size:13px;disp
 .quiz-opt.ok{border-color:var(--good);background:#12351f}
 .quiz-opt.bad{border-color:var(--bad);background:#351212}
 .quest-card{width:100%;text-align:left;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 14px;background:var(--surface-2);display:grid;gap:6px}
+.modal .panel.parchment-modal{max-width:min(1080px,96vw);max-height:92vh;overflow-y:auto;background:#f3e6c6;color:#2b1e12;border:5px double #c8b07a;border-radius:12px;box-shadow:0 20px 70px rgba(28,16,4,.6);text-align:left;justify-items:stretch;gap:12px;padding:22px}
+.parchment-modal .parchment-sheet{color:#2b1e12;font-family:Georgia,'Times New Roman',serif}
+.parchment-modal .muted,.parchment-modal .hint{color:#6e593e!important}
+.parchment-modal .box{background:rgba(255,250,231,.66);border-color:#d4c194;color:#2b1e12}
+.parchment-modal .btn{background:#2f2113;border-color:#2f2113;color:#fff1d3}
+.parchment-modal .btn:hover{filter:brightness(1.18)}
+.parchment-modal .btn.gold,.parchment-modal .profile-share-btn{background:linear-gradient(135deg,#d4a444,#f2d17a);border-color:#aa7c25;color:#2b1e12;font-weight:900}
+.parchment-modal .chip{background:#e2d2a9;border-color:#c8b07a;color:#2b1e12}
+.parchment-modal .chip.on{background:#294a80;border-color:#173464;color:#fff}
+.parchment-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:4px 4px 14px;border-bottom:2px solid #c8b07a}
+.parchment-identity{display:flex;align-items:center;gap:14px;min-width:0}
+.parchment-avatar{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;flex:none;background:#fff8e6;border:4px solid var(--sheet-accent,#455d9b);box-shadow:0 0 0 3px rgba(200,176,122,.65);overflow:hidden}
+.parchment-avatar img{width:100%;height:100%;object-fit:cover}
+.parchment-idline{font:700 10px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:#6d5737}
+.parchment-name{font-size:clamp(20px,4vw,30px);line-height:1.1;color:#24180e;margin:3px 0}
+.parchment-house{font-style:italic;font-size:14px;color:#58432b}
+.parchment-header-stats{display:grid;grid-template-columns:repeat(2,minmax(96px,1fr));gap:8px}
+.parchment-stat{min-width:96px;padding:10px;border:1px solid #c8b07a;border-radius:9px;background:#fff8e6;text-align:center}
+.parchment-stat b{display:block;font-size:19px;color:#2f2113}
+.parchment-subline{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:7px}
+.parchment-view-count{font-size:11px;font-weight:700;color:#59442a;background:#e8d8af;border-radius:999px;padding:4px 8px}
+.parchment-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0;border-bottom:1px solid #c8b07a}
+.parchment-tab{flex:1;min-width:max-content;border:1px solid #c8b07a!important;background:#e7d6ac!important;color:#382819!important;border-radius:7px;padding:9px 12px;font:800 11px/1.2 system-ui;letter-spacing:.06em;cursor:pointer}
+.parchment-tab.active{background:#0d1438!important;color:#fff1d3!important;border-color:#0d1438!important}
+.parchment-tab-panel{display:none;min-height:245px;padding:4px 0}
+.parchment-tab-panel.active{display:block}
+.parchment-section-title{font-size:16px;letter-spacing:.04em;color:#352517;margin:4px 0 8px}
+.parchment-dark-viewer{position:relative;min-height:245px;border:2px solid #263160;border-radius:12px;background:radial-gradient(circle at 50% 28%,#263b79 0,#111d4d 42%,#0d1438 78%);color:#eff2ff;display:grid;place-items:center;overflow:hidden}
+.parchment-dark-viewer .profile-2d-avatar{display:grid;place-items:center;min-height:230px;width:100%;font-size:120px}
+.parchment-dark-viewer .profile-2d-avatar img{max-height:225px;max-width:90%;object-fit:contain}
+.profile-3d-host{width:100%;height:285px;touch-action:none;cursor:grab}
+.profile-3d-host:active{cursor:grabbing}
+.profile-3d-host canvas{display:block;width:100%;height:100%;touch-action:none}
+.parchment-viewer-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:8px 0}
+.parchment-wand-2d{width:210px;height:170px;display:grid;place-items:center}
+.parchment-wand-stick{width:11px;height:145px;border-radius:100% 100% 35% 35%;transform:rotate(35deg);background:linear-gradient(90deg,#4b2612,#b47a3a 45%,#5b3015);box-shadow:0 0 12px #ffe18d;position:relative}
+.parchment-wand-stick:after{content:'';position:absolute;top:-8px;left:1px;width:9px;height:9px;border-radius:50%;background:#fff4b0;box-shadow:0 0 10px 5px #ffe68a}
+.parchment-chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.parchment-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:999px;background:#d8e5fa;border:1px solid #809cc7;color:#182c56;font-size:12px;font-weight:700}
+.parchment-bottom{display:flex;justify-content:center;border-top:1px solid #c8b07a;padding-top:12px}
+.parchment-share-btn{min-width:min(420px,100%);padding:12px 20px!important;letter-spacing:.08em}
+.parchment-diploma{width:min(760px,100%);height:auto;aspect-ratio:10/7;border:6px double #bd984c;background:#f8edcf;box-shadow:0 8px 26px #392b16;margin:auto;display:block}
+.parchment-diploma-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.parchment-profile-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:640px){.modal .panel.parchment-modal{padding:14px 12px}.parchment-header{grid-template-columns:1fr}.parchment-header-stats{grid-template-columns:repeat(2,1fr)}.parchment-avatar{width:72px;height:72px}.parchment-dark-viewer{min-height:215px}.profile-3d-host{height:230px}}
 </style>
 <nav class="nav" aria-label="Principal"><div class="nav-in">
   <a class="brand" href="#arriba"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 28V14l3-2v-3l2 1 2-1v3h4V9l2 1 2-1v3h4v2l3 2v12z"/><path d="M13 28v-7a3 3 0 016 0v7"/></svg>El Castillo</a>
@@ -1418,7 +1463,7 @@ const birthdayPart = (v, kind) => {
 
 const U=(id,username,house,points,flight_xp,role,is_admin,look,is_npc=false,pass='',loc='comedor',npc_trait='',is_canon=false,yearOffset=0,personality=[])=>({
   id,username,house,points,flight_xp,role,is_admin,
-  is_npc:!!is_npc,is_canon:!!is_canon,pass:pass||'',loc:loc||'comedor',locSlot:'',
+  profileViews:0,is_npc:!!is_npc,is_canon:!!is_canon,pass:pass||'',loc:loc||'comedor',locSlot:'',
   npc_trait:npc_trait||'Alumno del castillo',npc_path:null,npc_quidditch:false,npc_decided:false,npc_trials:0,animagus:null,
   quidditch_approved: false, gender: FEMALES.includes(username)?'f':'m', romancePref: 'todos',
   happiness: 50, pride: 50, academic_progress: 0, animagus_stage: 0,
@@ -1915,6 +1960,13 @@ socket.on('sync_db', (data) => {
 });
 
 /* ===== MÓDULO SOCIAL: identidad del socket y avisos en tiempo real ===== */
+socket.on('profile:viewsUpdated',(data)=>{
+  if(!data)return;
+  const user=db.users.find(item=>Number(item.id)===Number(data.targetId));
+  if(user)user.profileViews=Math.max(0,Number(data.profileViews)||0);
+  const count=$('profileViewsCount'),sheet=document.querySelector('.parchment-sheet');
+  if(count&&sheet&&Number(sheet.dataset.profileId)===Number(data.targetId))count.textContent=`👁️ Ficha vista ${user?user.profileViews:Number(data.profileViews)||0} veces`;
+});
 // El servidor usa salas privadas ('user:<id>') para avisar a un jugador concreto.
 function identifySocket(){
   if(!socket)return;
@@ -3812,11 +3864,30 @@ function hideCanonEventBanner(){
   clearTimeout(canonEventTimer);
 }
 let mgClean=null;
+let profile3DGeneration=0;
+const profile3DCleanups=new Set();
+function cleanupProfile3D(){
+  profile3DGeneration++;
+  [...profile3DCleanups].forEach(cleanup=>{try{cleanup();}catch(_){}});
+  profile3DCleanups.clear();
+}
+function resetProfile3DTo2D(){
+  cleanupProfile3D();
+  document.querySelectorAll('.parchment-sheet [data-profile-mode]').forEach(button=>{
+    button.dataset.profileMode='2d';
+    button.textContent=button.dataset.modeLabel||'🧊 VER EN 3D';
+    const host=$(button.dataset.host), flat=$(button.dataset.flat);
+    if(host){host.hidden=true;host.replaceChildren();}
+    if(flat)flat.hidden=false;
+  });
+}
 function openModal(html,wide,cls,overlayCls){
+  cleanupProfile3D();
   if(mgClean){mgClean();mgClean=null}
   const m=$('modalRoot');m.hidden=false;m.innerHTML=`<div class="modal ${overlayCls||''}" data-do="modalBg"><div class="panel ${wide?'wide':''} ${cls||''}" role="dialog" aria-modal="true">${html}</div></div>`;
 }
 function closeModal(){
+  cleanupProfile3D();
   if(mgClean){mgClean();mgClean=null}
   socialModalOpen=false;
   quizState=null;studyState=null;animagusTestState=null;
@@ -4564,7 +4635,7 @@ function renderAdmin(){
     <div class="row" style="margin-bottom:10px">${[[15,'+15 min'],[30,'+30 min'],[60,'+1 h'],[180,'+3 h']].map(([m,l])=>`<button class="btn sm" data-do="adv" data-n="${m}" type="button">${l}</button>`).join('')}</div>
     <button class="btn sm ${db.free?'gold':''}" data-do="free" type="button">${db.free?'Desactivar modo libre':'Activar modo libre (sin horario)'}</button></div>
    <div class="box" style="grid-column:1/-1"><h4>Alumnos (${db.users.length})</h4><div class="tablewrap" style="max-height:260px;overflow:auto"><table><thead><tr><th>Nombre</th><th>Tipo</th><th>Casa</th><th>Pts</th><th>🪙</th><th>Vuelo</th><th>Rol</th><th>Acción</th></tr></thead><tbody>
-    ${db.users.map(x=>`<tr><td>${esc(x.username)}</td><td>${x.is_npc?'🤖 NPC':'👤 Jugador'}</td><td>${x.house?HOUSE(x.house).name:'—'}</td><td class="mono">${x.points}</td><td class="mono">${x.galeones||0}</td><td class="mono">${x.flight_xp}</td><td>${x.role}</td><td><button class="btn sm" data-do="award" data-id="${x.id}" type="button">+10</button> <button class="btn sm" data-do="deduct" data-id="${x.id}" type="button">-10</button> <button class="btn sm gold" data-do="awardGal" data-id="${x.id}" type="button">+10 🪙</button> <button class="btn sm" data-do="giveTimeTurner" data-id="${x.id}" type="button" title="Regalar un Giratiempo">⏳ Giratiempo</button> <button class="btn sm" data-do="toggleQuid" data-id="${x.id}" type="button">${x.quidditch_approved?'🧹 Quitar Quid':'🧹 Dar Quid'}</button> <button class="btn sm" data-do="togglePref" data-id="${x.id}" type="button">${x.role==='prefect'?'Quitar prefecto':'Hacer prefecto'}</button> <button class="btn sm gold" data-do="toggleDel" data-id="${x.id}" type="button" title="Delegado / Premio Anual (Solo 7mo año)">${x.role==='delegado'?'Quitar Delegado':'Hacer Delegado'}</button> ${x.is_npc?`<button class="btn sm" data-do="editNpc" data-id="${x.id}" type="button" title="Editar aspecto, nombre, casa, rasgo y puntos">✏️ Editar</button>`:`<button class="btn sm" data-do="editNpc" data-id="${x.id}" type="button" title="Editar aspecto, puntos, galeones y estadísticas">✏️ Editar</button>`} <button class="btn sm danger" data-do="delUser" data-id="${x.id}" type="button" title="Eliminar">✕</button></td></tr>`).join('')}</tbody></table></div>
+    ${db.users.map(x=>`<tr><td>${esc(x.username)}</td><td>${x.is_npc?'🤖 NPC':'👤 Jugador'}</td><td>${x.house?HOUSE(x.house).name:'—'}</td><td class="mono">${x.points}</td><td class="mono">${x.galeones||0}</td><td class="mono">${x.flight_xp}</td><td>${x.role}</td><td><button class="btn sm" data-do="award" data-id="${x.id}" type="button">+10</button> <button class="btn sm" data-do="deduct" data-id="${x.id}" type="button">-10</button> <button class="btn sm gold" data-do="awardGal" data-id="${x.id}" type="button">+10 🪙</button> ${userYear(x)>=3?`<button class="btn sm" data-do="giveTimeTurner" data-id="${x.id}" type="button" title="Regalar un Giratiempo">⏳ Giratiempo</button>`:''} <button class="btn sm" data-do="toggleQuid" data-id="${x.id}" type="button">${x.quidditch_approved?'🧹 Quitar Quid':'🧹 Dar Quid'}</button> <button class="btn sm" data-do="togglePref" data-id="${x.id}" type="button">${x.role==='prefect'?'Quitar prefecto':'Hacer prefecto'}</button> <button class="btn sm gold" data-do="toggleDel" data-id="${x.id}" type="button" title="Delegado / Premio Anual (Solo 7mo año)">${x.role==='delegado'?'Quitar Delegado':'Hacer Delegado'}</button> ${x.is_npc?`<button class="btn sm" data-do="editNpc" data-id="${x.id}" type="button" title="Editar aspecto, nombre, casa, rasgo y puntos">✏️ Editar</button>`:`<button class="btn sm" data-do="editNpc" data-id="${x.id}" type="button" title="Editar aspecto, puntos, galeones y estadísticas">✏️ Editar</button>`} <button class="btn sm danger" data-do="delUser" data-id="${x.id}" type="button" title="Eliminar">✕</button></td></tr>`).join('')}</tbody></table></div>
     <button class="btn sm danger" style="margin-top:10px" data-do="reset" type="button">${resetArmed?'Confirmar: reiniciar todos los puntos':'Reiniciar todos los puntos'}</button></div></div></div>`;
   if(active){const el=$(active);if(el&&el.focus)el.focus()}
 }
@@ -4970,124 +5041,204 @@ async function openMirrorVision(){
   }catch(err){const target=$('mirrorVision');if(target)target.textContent='El Espejo está empañado; inténtalo más tarde.';}
 }
 
+function profileHouseColor(user){return ({gryffindor:'#842b30',slytherin:'#2d6651',ravenclaw:'#344d84',hufflepuff:'#b48b2d'})[user&&user.house]||'#455d9b';}
+function profileSpellsHTML(user){
+  const spells=Array.isArray(user.spells)?user.spells:[];
+  if(!spells.length)return '<span class="muted">Aún no has aprendido hechizos.</span>';
+  const catalog=Object.values(CLASS_SPELLS).concat([EXPECTO_PATRONUM]);
+  return spells.map(item=>{
+    const name=typeof item==='string'?item:(item&&item.name)||'Hechizo';
+    const known=catalog.find(spell=>spell&&(spell.name===name||spell.id===name||(item&&spell.id===item.id)));
+    return `<span class="parchment-chip">${known?known.icon:'✨'} ${esc(name)}</span>`;
+  }).join('');
+}
+function profileFlatAvatar(user){return `<div class="profile-2d-avatar">${av(user,180)}</div>`;}
+function profileWoodColor(id){return ({acebo:'#744019',sauce:'#704c3d',abedul:'#ccb78c',sauco:'#33251c',roble:'#83502a',abeto:'#54341f',cerezo:'#6c2d22',fresno:'#6a5948',vid:'#392d25',tejo:'#4b2618'})[id]||'#70401f';}
+function loadThreeForProfile(){
+  if(window.THREE)return Promise.resolve(window.THREE);
+  if(window.__elCastilloThreePromise)return window.__elCastilloThreePromise;
+  window.__elCastilloThreePromise=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';script.async=true;script.crossOrigin='anonymous';
+    const timer=setTimeout(()=>{script.remove();reject(new Error('Three.js tardó demasiado'));},12000);
+    script.onload=()=>{clearTimeout(timer);window.THREE?resolve(window.THREE):reject(new Error('Three.js no está disponible'));};
+    script.onerror=()=>{clearTimeout(timer);reject(new Error('No se pudo cargar Three.js'));};
+    document.head.appendChild(script);
+  });
+  return window.__elCastilloThreePromise;
+}
+function profileWebGLAvailable(){
+  try{const canvas=document.createElement('canvas');return !!(window.WebGLRenderingContext&&(canvas.getContext('webgl2')||canvas.getContext('webgl')));}catch(_){return false;}
+}
+function createProfileScene(THREE,container){
+  if(!profileWebGLAvailable())throw new Error('WebGL no está disponible en este navegador');
+  const width=Math.max(1,container.clientWidth),height=Math.max(1,container.clientHeight);
+  const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(width,height,false);
+  if(THREE.SRGBColorSpace)renderer.outputColorSpace=THREE.SRGBColorSpace;
+  container.replaceChildren(renderer.domElement);
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(34,width/height,.1,100);camera.position.set(0,.45,5.4);camera.lookAt(0,.25,0);
+  scene.add(new THREE.HemisphereLight(0xcbdcff,0x34264e,2.0));
+  const key=new THREE.DirectionalLight(0xffe3b1,2.4);key.position.set(3,4,4);scene.add(key);
+  const blue=new THREE.PointLight(0x5a8cff,2,8);blue.position.set(-2,1,2);scene.add(blue);
+  return {renderer,scene,camera};
+}
+function activateProfile3D(container,renderer,root,scene,camera){
+  let frame=0,dragging=false,lastX=0,lastY=0,disposed=false;
+  const canvas=renderer.domElement;
+  const onDown=e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId);};
+  const onMove=e=>{if(!dragging)return;root.rotation.y+=(e.clientX-lastX)*.012;root.rotation.x+=(e.clientY-lastY)*.009;root.rotation.x=Math.max(-.65,Math.min(.65,root.rotation.x));lastX=e.clientX;lastY=e.clientY;};
+  const onUp=()=>{dragging=false;};
+  canvas.addEventListener('pointerdown',onDown);canvas.addEventListener('pointermove',onMove);canvas.addEventListener('pointerup',onUp);canvas.addEventListener('pointercancel',onUp);canvas.addEventListener('pointerleave',onUp);
+  const resize=()=>{if(disposed||!container.isConnected)return;const w=Math.max(1,container.clientWidth),h=Math.max(1,container.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
+  let observer=null;if(window.ResizeObserver){observer=new ResizeObserver(resize);observer.observe(container);}else window.addEventListener('resize',resize);
+  const animate=()=>{if(disposed)return;frame=requestAnimationFrame(animate);if(!dragging)root.rotation.y+=.003;renderer.render(scene,camera);};animate();
+  const cleanup=()=>{if(disposed)return;disposed=true;cancelAnimationFrame(frame);if(observer)observer.disconnect();else window.removeEventListener('resize',resize);canvas.removeEventListener('pointerdown',onDown);canvas.removeEventListener('pointermove',onMove);canvas.removeEventListener('pointerup',onUp);canvas.removeEventListener('pointercancel',onUp);canvas.removeEventListener('pointerleave',onUp);renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();if(canvas.parentNode)canvas.remove();};
+  profile3DCleanups.add(cleanup);return cleanup;
+}
+async function renderCharacter3D(container,user,generation=profile3DGeneration){
+  try{
+    const THREE=await loadThreeForProfile();if(generation!==profile3DGeneration||!container.isConnected)return false;
+    const {renderer,scene,camera}=createProfileScene(THREE,container),root=new THREE.Group();scene.add(root);
+    const houseColors={gryffindor:['#8f2430','#d9b64c'],slytherin:['#174b39','#b8b8ad'],ravenclaw:['#24447b','#b58b3e'],hufflepuff:['#bd9226','#27231d']};
+    const [houseRobe,houseScarf]=houseColors[user.house]||['#33436d','#d8bf7b'];
+    const equipped=Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[];
+    const robeColor=equipped.includes('tunica_gala')?'#37304a':houseRobe;
+    const scarfColor=equipped.includes('bufanda_weasley')?'#b33336':houseScarf;
+    const look=user.look||{},skins=['#f3cfad','#d99c77','#ad7150','#754832','#f5dfc8','#9b5e3d'],hairs=['#261c19','#5a3824','#d3ad55','#9b362d','#ddd8cf','#16151a','#cfb69e','#6f8390','#7f4930','#4f6842'],eyes=['#26334c','#5b873d','#32749b','#7b4b2b','#5b526f'];
+    const skin=skins[Math.abs(Number(look.skin)||0)%skins.length],hair=hairs[Math.abs(Number(look.hairColor)||0)%hairs.length],eye=eyes[Math.abs(Number(look.eyeColor)||0)%eyes.length];
+    const mat=(color,roughness=.72,metalness=.02)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+    const sphere=(color,pos,scale)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),mat(color));m.position.set(...pos);m.scale.set(...scale);root.add(m);return m;};
+    const cylinder=(color,r1,r2,h,pos,segments=20)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),mat(color));m.position.set(...pos);root.add(m);return m;};
+    // Túnica y cuello.
+    const robe=new THREE.Mesh(new THREE.ConeGeometry(.7,1.45,28),mat(robeColor));robe.position.set(0,.15,0);root.add(robe);
+    cylinder('#e8d7b6',.22,.2,.24,[0,.94,0]);
+    sphere(skin,[0,1.42,0],[.44,.49,.38]);
+    // Cabello adaptado a los índices de look (forma, tono y longitud).
+    const hairCap=sphere(hair,[0,1.73,-.01],[.45,.26,.4]);
+    const hairShape=Math.abs(Number(look.hair)||0)%5;
+    if(hairShape===2||hairShape===3){sphere(hair,[-.34,1.42,-.02],[.15,.42,.17]);sphere(hair,[.34,1.42,-.02],[.15,.42,.17]);}
+    if(hairShape===4)sphere(hair,[0,1.22,-.03],[.39,.37,.28]);
+    // Ojos y nariz visibles en el giro.
+    sphere('#f8f4e9',[-.16,1.45,.337],[.07,.055,.035]);sphere('#f8f4e9',[.16,1.45,.337],[.07,.055,.035]);
+    sphere(eye,[-.16,1.45,.368],[.028,.038,.018]);sphere(eye,[.16,1.45,.368],[.028,.038,.018]);
+    if(equipped.includes('gafas_harry')||equipped.includes('gafas_luna')){
+      const frame=new THREE.MeshStandardMaterial({color:equipped.includes('gafas_luna')?0x7660a8:0x282521,metalness:.55,roughness:.32});
+      [-.16,.16].forEach(x=>{const lens=new THREE.Mesh(new THREE.TorusGeometry(.095,.014,8,24),frame);lens.position.set(x,1.45,.395);root.add(lens);});
+      cylinder(frame.color,.014,.014,.32,[0,1.45,.39],10).rotation.z=Math.PI/2;
+    }
+    sphere(skin,[0,1.34,.39],[.045,.075,.04]);
+    if(look.facialHair&&look.facialHair!=='none')sphere(hair,[0,1.24,.34],[.21,.075,.11]);
+    // Bufanda a rayas de la casa.
+    for(let i=0;i<5;i++)cylinder(i%2?scarfColor:robeColor,.17,.17,.1,[0,.99-i*.095,.05],22);
+    // Brazos de túnica, manos y varita con una luz en la punta.
+    const armL=cylinder(robeColor,.14,.12,.72,[-.62,.42,0],16);armL.rotation.z=-.45;
+    const armR=cylinder(robeColor,.14,.12,.72,[.62,.42,0],16);armR.rotation.z=.45;
+    sphere(skin,[-.83,.08,.02],[.14,.15,.13]);sphere(skin,[.83,.08,.02],[.14,.15,.13]);
+    const wandGroup=new THREE.Group();wandGroup.position.set(.84,.11,.12);wandGroup.rotation.z=-.8;root.add(wandGroup);
+    const wandColor=profileWoodColor(user.wand&&user.wand.wood),wandMesh=new THREE.Mesh(new THREE.CylinderGeometry(.018,.04,1.05,10),mat(wandColor,.38));wandMesh.rotation.z=-.35;wandGroup.add(wandMesh);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(.07,14,10),new THREE.MeshBasicMaterial({color:0xffefad}));tip.position.set(.18,.52,0);wandGroup.add(tip);
+    const wandLight=new THREE.PointLight(0xffdf82,2.5,2);wandLight.position.copy(tip.position);wandGroup.add(wandLight);
+    if(equipped.includes('broche_draco')||equipped.includes('tunica_gala')){const pin=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),new THREE.MeshStandardMaterial({color:equipped.includes('broche_draco')?0x63d8bb:0xf0d28a,metalness:.62,roughness:.24}));pin.position.set(-.24,1.02,.19);root.add(pin);}
+    const generationAtStart=generation;if(generationAtStart!==profile3DGeneration){renderer.dispose();return false;}
+    activateProfile3D(container,renderer,root,scene,camera);return true;
+  }catch(err){console.warn('Visor 3D de personaje en modo 2D:',err.message);return false;}
+}
+async function renderWand3D(container,wand,generation=profile3DGeneration){
+  try{
+    const THREE=await loadThreeForProfile();if(generation!==profile3DGeneration||!container.isConnected)return false;
+    const {renderer,scene,camera}=createProfileScene(THREE,container),root=new THREE.Group();scene.add(root);
+    const wood=profileWoodColor(wand&&wand.wood),material=new THREE.MeshStandardMaterial({color:wood,roughness:.38,metalness:.1});
+    const handleProfile=[new THREE.Vector2(0,-.34),new THREE.Vector2(.045,-.32),new THREE.Vector2(.075,-.27),new THREE.Vector2(.055,-.22),new THREE.Vector2(.09,-.16),new THREE.Vector2(.065,-.1),new THREE.Vector2(.05,0),new THREE.Vector2(0,0)];
+    const handle=new THREE.Mesh(new THREE.LatheGeometry(handleProfile,24),material);handle.position.y=-.65;root.add(handle);
+    const shaftProfile=[new THREE.Vector2(0,0),new THREE.Vector2(.052,0),new THREE.Vector2(.04,.12),new THREE.Vector2(.025,1.22),new THREE.Vector2(.008,1.55),new THREE.Vector2(0,1.6)];
+    const shaft=new THREE.Mesh(new THREE.LatheGeometry(shaftProfile,24),material);shaft.scale.y=Math.max(.78,Math.min(1.5,(Number(wand&&wand.length)||30)/30));root.add(shaft);
+    const core=wandCoreOf({wand}),coreInfo=WAND_CORES[core]||{},particleColor=core==='dragon'?0xff7654:core==='unicornio'?0xf7f3dc:0x8fe7ff;
+    const positions=[];for(let i=0;i<96;i++){const a=Math.random()*Math.PI*2,r=.08+Math.random()*.45;positions.push(Math.cos(a)*r,1.52+(Math.random()-.5)*.38,Math.sin(a)*r);}
+    const particleGeometry=new THREE.BufferGeometry();particleGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    const particles=new THREE.Points(particleGeometry,new THREE.PointsMaterial({color:particleColor,size:.045,transparent:true,opacity:.86,depthWrite:false}));root.add(particles);
+    const tipLight=new THREE.PointLight(particleColor,2.6,3);tipLight.position.set(0,1.55,0);root.add(tipLight);
+    root.rotation.z=-.28;camera.position.set(0,.15,4.6);camera.lookAt(0,.05,0);
+    if(generation!==profile3DGeneration){renderer.dispose();return false;}
+    activateProfile3D(container,renderer,root,scene,camera);return true;
+  }catch(err){console.warn('Visor 3D de varita en modo 2D:',err.message);return false;}
+}
+function toggleProfile3D(view,userId){
+  const button=$(`profile${view==='wand'?'Wand':'Character'}3DButton`),flat=$(`profile${view==='wand'?'Wand':'Character'}2D`),host=$(`profile${view==='wand'?'Wand':'Character'}3D`);
+  const user=db.users.find(item=>Number(item.id)===Number(userId));if(!button||!flat||!host||!user)return;
+  if(button.dataset.profileMode==='3d'){
+    cleanupProfile3D();button.dataset.profileMode='2d';button.textContent=button.dataset.modeLabel||'🧊 VER EN 3D';host.hidden=true;host.replaceChildren();flat.hidden=false;return;
+  }
+  button.dataset.profileMode='3d';button.textContent=view==='wand'?'↩ VOLVER A LA VARITA':'↩ VOLVER AL AVATAR';flat.hidden=true;host.hidden=false;host.textContent='Cargando visor mágico…';
+  const generation=profile3DGeneration;
+  const draw=view==='wand'?renderWand3D(host,user.wand,generation):renderCharacter3D(host,user,generation);
+  draw.then(ok=>{if(ok)return;if(generation!==profile3DGeneration)return;cleanupProfile3D();button.dataset.profileMode='2d';button.textContent=button.dataset.modeLabel||'🧊 VER EN 3D';host.hidden=true;host.replaceChildren();flat.hidden=false;toast('Visor 3D no disponible; se mantiene el avatar 2D.');});
+}
+function openProfileDiploma(user){
+  const house=HOUSE(user.house),course=userYear(user),year=Number(db.schoolYear)||1;
+  openModal(`<h3 class="parchment-section-title" style="text-align:center">🎓 Diploma oficial de Hogwarts</h3><canvas id="hogwartsDiplomaCanvas" class="parchment-diploma" width="1000" height="700" aria-label="Diploma de Hogwarts de ${esc(user.username)}"></canvas><div class="parchment-diploma-actions"><button class="btn gold" data-do="downloadProfileDiploma" type="button">⬇️ Descargar PNG</button><button class="btn" data-do="closeModal" type="button">Cerrar</button></div>`,true,'parchment-modal');
+  const canvas=$('hogwartsDiplomaCanvas');if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;
+  const gradient=ctx.createLinearGradient(0,0,1000,700);gradient.addColorStop(0,'#fbf3db');gradient.addColorStop(1,'#ead7a8');ctx.fillStyle=gradient;ctx.fillRect(0,0,1000,700);
+  ctx.strokeStyle='#7a5925';ctx.lineWidth=16;ctx.strokeRect(22,22,956,656);ctx.lineWidth=3;ctx.strokeRect(42,42,916,616);
+  ctx.fillStyle='#352517';ctx.textAlign='center';ctx.font='bold 34px Georgia';ctx.fillText('HOGWARTS SCHOOL OF WITCHCRAFT AND WIZARDRY',500,115);
+  ctx.font='italic 28px Georgia';ctx.fillText('Diploma oficial de matrícula',500,180);
+  ctx.font='bold 17px Georgia';ctx.fillText(`MATRÍCULA N.º ${user.id}`,500,238);
+  ctx.font='italic 24px Georgia';ctx.fillText('Se certifica que',500,300);
+  ctx.font='bold 48px Georgia';ctx.fillText(String(user.username||'Alumno').slice(0,36),500,370);
+  ctx.font='24px Georgia';ctx.fillText(`de la casa ${house?house.name:'sin casa'}`,500,430);
+  ctx.fillText(`ha cursado ${course>=8?'los estudios completos':`${course}.º curso`} en el Año ${year} de Hogwarts.`,500,484);
+  ctx.strokeStyle='#8c6831';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(215,560);ctx.lineTo(430,560);ctx.moveTo(570,560);ctx.lineTo(785,560);ctx.stroke();
+  ctx.font='italic 18px Georgia';ctx.fillText('Minerva McGonagall · Directora',322,594);ctx.fillText('Registro de Hogwarts',678,594);
+  ctx.font='14px Georgia';ctx.fillText('Draco dormiens nunquam titillandus',500,635);
+}
+function downloadProfileDiploma(){
+  const canvas=$('hogwartsDiplomaCanvas');if(!canvas)return toast('No se encontró el diploma.');
+  try{const link=document.createElement('a');link.download='diploma-hogwarts.png';link.href=canvas.toDataURL('image/png');link.click();toast('🎓 Diploma descargado como PNG.');}catch(_){toast('Tu navegador no permitió descargar el diploma.');}
+}
+async function shareProfileSummary(userId){
+  const user=db.users.find(item=>Number(item.id)===Number(userId));if(!user)return;
+  const house=HOUSE(user.house),core=WAND_CORES[wandCoreOf(user)]||{};
+  const wood=user.wand?(WAND_WOOD_LABEL[user.wand.wood]||user.wand.wood):'Sin varita';
+  const wand=user.wand?`${wood} · ${core.name||'núcleo'} · ${user.wand.length} cm`:'Sin varita';
+  const link=location.href.split('#')[0];
+  const text=[`MATRÍCULA N.º ${user.id}`,`Nombre: ${user.username}`,`Casa: ${house?house.name:'Sin casa'}`,`Puntos: ${Number(user.points)||0}`,`Varita: ${wand}`,`Expediente: ${link}`].join('\n');
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(text);else{const input=document.createElement('textarea');input.value=text;input.style.position='fixed';input.style.opacity='0';document.body.appendChild(input);input.select();document.execCommand('copy');input.remove();}toast('📜 Resumen y enlace del expediente copiados.');}
+  catch(_){toast('No se pudo copiar; revisa los permisos del navegador.');}
+}
+function openParchmentProfile(user,isOwn=false,extraActions=''){
+  cleanupProfile3D();
+  const p=magicProfileProgress(user),profileYear=userYear(user),house=HOUSE(user.house),houseColor=profileHouseColor(user),core=WAND_CORES[wandCoreOf(user)]||{},wood=user.wand?wandWoodInfo(user.wand.wood):null;
+  const woodName=(wood&&wood.name)||WAND_WOOD_LABEL[user.wand&&user.wand.wood]||(user.wand&&user.wand.wood)||'Sin madera';
+  const wandTitle=user.wand?`${woodName} · ${core.name||'Núcleo mágico'} · ${Number(user.wand.length)||0} CM`:'VARITA PENDIENTE DE CEREMONIA';
+  const spells=profileSpellsHTML(user),allMemories=Array.isArray(user.memories)?user.memories.slice(-15).reverse():[];
+  const titles=(user.unlockedTitles||[]).map(id=>TITLES[id]).filter(Boolean);
+  const cosmetics=(user.unlockedCosmetics||[]).map(id=>COSMETICS[id]).filter(Boolean);
+  const clubsHTML=P3_READY()?P3.clubs.map(c=>{const xp=clubXp(user,c.id),level=clubLevel(user,c.id),step=c.step||40;return `<div class="box"><strong>${c.icon} ${esc(c.name)} · Nv. ${level}</strong><div class="hint">${xp} XP · ${level>=c.maxLevel?'nivel máximo':`${step-(xp%step)} XP para subir`}</div></div>`;}).join(''):'<p class="muted">Clubes cargando…</p>';
+  const cosmeticsHTML=cosmetics.length?cosmetics.map(c=>`<button class="chip ${(user.equippedCosmetics||[]).includes(c.id)?'on':''}" data-do="equipCosmetic" data-id="${c.id}" type="button" ${isOwn?'':'disabled'}>${c.icon||'🎁'} ${esc(c.name)}${(user.equippedCosmetics||[]).includes(c.id)?' ✓':''}</button>`).join(''):'<p class="muted">Aún no hay prendas desbloqueadas.</p>';
+  const titlesHTML=titles.length?titles.map(t=>`<button class="chip ${user.title===t.id?'on':''}" data-do="equipTitle" data-id="${t.id}" type="button" ${isOwn?'':'disabled'}>${t.icon} ${esc(t.name)}${user.title===t.id?' ✓':''}</button>`).join(''):'<p class="muted">Aún no hay títulos equipables.</p>';
+  const bestiary=(Array.isArray(user.bestiary)?user.bestiary:[]).map(id=>CREATURES[id]).filter(Boolean);
+  const bestiaryHTML=bestiary.length?bestiary.map(c=>`<span class="parchment-chip">${c.icon} ${esc(c.name)}</span>`).join(''):'<p class="muted">Aún no has registrado criaturas mágicas.</p>';
+  const eventsCount=(user.merlinTrials||[]).length+(user.demiguiseCollected||[]).length+(user.memories||[]).length+(Number(user.ballDances)||0)+(Number(user.raidsRepelled)||0)+titles.length;
+  const quidditchWins=(user.memories||[]).filter(m=>m&&m.type==='quidditch').length;
+  const profileActions=extraActions?`<div class="parchment-profile-actions">${extraActions}</div>`:'';
+  const profileYearSections=`${isOwn&&profileYear>=1?`<div class="box"><strong>🪞 Espejo de Oesed</strong><p class="hint">Una visión sobre tus vínculos, atributos y logros. Disponible una vez por hora.</p><button class="btn gold" data-do="mirrorOfErised" type="button">Mirar el Espejo de Oesed</button></div>`:''}
+    ${isOwn&&profileYear>=4?`<div class="box"><strong>🫧 El Pensadero · últimos recuerdos</strong><p class="hint">Tus últimos 15 hitos mágicos.</p>${allMemories.map(m=>`<div class="box" style="margin-top:6px;padding:8px"><span>${esc(m.text)}</span><small class="hint" style="display:block">${new Date(Number(m.at)||Date.now()).toLocaleDateString('es-CL')}</small></div>`).join('')||'<p class="muted">Aún no hay recuerdos.</p>'}</div>`:''}
+    ${isOwn&&profileYear>=3&&user.timeTurnerOwned?`<div class="box"><strong>⏳ Giratiempo</strong><p class="hint">Reinicia los cooldowns de clase. Una vez por día real.</p><button class="btn gold" data-do="useTimeTurner" type="button">Usar el Giratiempo</button></div>`:''}`;
+  const html=`<div class="parchment-sheet" data-profile-id="${user.id}" style="--sheet-accent:${houseColor}">
+    <header class="parchment-header"><div class="parchment-identity"><span class="parchment-avatar">${av(user,84)}</span><div><div class="parchment-idline">MATRÍCULA N.º ${esc(String(user.id))}</div><h2 class="parchment-name">${esc(user.username)}</h2><div class="parchment-house">${house?esc(house.name):'Sin casa'} · ${profileYear>=8?'Graduado':profileYear===0?`Ingreso en Año ${1-(Number(user.yearOffset)||0)}`:`${profileYear}.º curso`}</div><div class="parchment-subline"><span class="parchment-view-count" id="profileViewsCount">👁️ Ficha vista ${Number(user.profileViews)||0} veces</span><button class="btn gold" type="button" data-do="profileDiploma" data-id="${user.id}">🎓 DIPLOMA</button></div></div></div><div class="parchment-header-stats"><div class="parchment-stat"><span>Puntos</span><b>${Number(user.points)||0}</b></div><div class="parchment-stat"><span>Logros / Hechizos</span><b>${(user.spells||[]).length+titles.length}</b></div></div></header>
+    <nav class="parchment-tabs" aria-label="Pestañas del expediente"><button class="parchment-tab active" data-do="profileTab" data-tab="personaje" type="button">PERSONAJE</button><button class="parchment-tab" data-do="profileTab" data-tab="magia" type="button">MAGIA</button><button class="parchment-tab" data-do="profileTab" data-tab="eventos" type="button">EVENTOS</button><button class="parchment-tab" data-do="profileTab" data-tab="expediente" type="button">EXPEDIENTE</button></nav>
+    <section class="parchment-tab-panel active" data-profile-panel="personaje"><h3 class="parchment-section-title">🧙 PERSONAJE</h3><div class="parchment-dark-viewer"><div id="profileCharacter2D" class="profile-view-2d">${profileFlatAvatar(user)}</div><div id="profileCharacter3D" class="profile-3d-host" hidden></div></div><div class="parchment-viewer-actions"><button class="btn" id="profileCharacter3DButton" data-do="toggleProfile3D" data-id="${user.id}" data-view="character" data-profile-mode="2d" data-mode-label="🧊 VER EN 3D" data-host="profileCharacter3D" data-flat="profileCharacter2D" type="button">🧊 VER EN 3D</button>${isOwn?'<button class="btn gold" data-do="editChar" type="button">🎨 CAMBIAR AVATAR</button>':''}</div></section>
+    <section class="parchment-tab-panel" data-profile-panel="magia"><h3 class="parchment-section-title">🪄 MAGIA Y VARITA</h3><h4 style="text-align:center;color:#372718">${esc(wandTitle.toLocaleUpperCase('es-CL'))}</h4><div class="parchment-dark-viewer"><div id="profileWand2D" class="profile-view-2d"><div class="parchment-wand-2d"><div class="parchment-wand-stick" style="${user.wand?`background:linear-gradient(90deg,${profileWoodColor(user.wand.wood)},#c18a4d,${profileWoodColor(user.wand.wood)})`:''}"></div></div></div><div id="profileWand3D" class="profile-3d-host" hidden></div></div><div class="parchment-viewer-actions">${user.wand?`<button class="btn" id="profileWand3DButton" data-do="toggleProfile3D" data-id="${user.id}" data-view="wand" data-profile-mode="2d" data-mode-label="🪄 GIRARLA EN 3D" data-host="profileWand3D" data-flat="profileWand2D" type="button">🪄 GIRARLA EN 3D</button>`:''}${isOwn&&user.wand&&(Number(user.wandRedos)||0)<1?'<button class="btn" data-do="retryWandCeremony" type="button">🔁 Repetir ceremonia</button>':''}${isOwn&&!user.wand?'<button class="btn gold" data-do="openWandCeremony" type="button">Conseguir varita</button>':''}</div><h4 class="parchment-section-title">HECHIZOS APRENDIDOS</h4><div class="parchment-chips">${spells}</div><div class="grid g2">${user.patronus?`<div class="box"><strong>✨ Patronus</strong><p>${esc((patronusForm(user.patronus)||{}).name||user.patronus)}</p></div>`:''}${user.animagus?`<div class="box"><strong>🐾 Forma Animaga</strong><p>${esc(((ANIMAGUS_FORMS.find(f=>f.id===user.animagus)||{}).name)||user.animagus)}</p></div>`:''}</div></section>
+    <section class="parchment-tab-panel" data-profile-panel="eventos"><h3 class="parchment-section-title">🏅 EVENTOS E HITOS</h3><div class="box" style="display:flex;justify-content:space-between;align-items:center"><strong>Total de hitos registrados</strong><span style="border-radius:999px;background:#171728;color:#fff;padding:7px 13px;font-weight:800">${eventsCount}</span></div><div class="grid g2" style="margin-top:8px"><div class="box"><strong>🌿 Pruebas de Merlín</strong><p>${(user.merlinTrials||[]).length} completadas</p></div><div class="box"><strong>🌙 Lunas Demiguise</strong><p>${(user.demiguiseCollected||[]).length} encontradas</p></div><div class="box"><strong>🏆 Victorias de Quidditch</strong><p>${quidditchWins}</p></div><div class="box"><strong>💃 Bailes</strong><p>${Number(user.ballDances)||0}</p></div><div class="box"><strong>👻 Incursiones repelidas</strong><p>${Number(user.raidsRepelled)||0}</p></div><div class="box"><strong>✨ Hechizos aprendidos</strong><p>${(user.spells||[]).length}</p></div></div><div class="box" style="margin-top:8px"><strong>🎖️ Títulos equipables</strong><div class="parchment-chips">${titles.map(t=>`<span class="parchment-chip">${t.icon} ${esc(t.name)}</span>`).join('')||'<span class="muted">Sin títulos aún</span>'}</div></div></section>
+    <section class="parchment-tab-panel" data-profile-panel="expediente"><h3 class="parchment-section-title">📜 EXPEDIENTE</h3><div class="grid g2"><div class="box"><strong>🦁 Valentía</strong><p>${Number(user.attrValentia)||0}</p></div><div class="box"><strong>🕊️ Empatía</strong><p>${Number(user.attrEmpatia)||0}</p></div><div class="box"><strong>🦅 Sabiduría</strong><p>${Number(user.attrSabiduria)||0}</p></div></div><div class="box" style="margin-top:8px"><strong>🏅 Clubes extracurriculares</strong><div class="grid g2" style="margin-top:6px">${clubsHTML}</div></div><div class="box" style="margin-top:8px"><strong>👗 Guardarropa equipable</strong><div class="parchment-chips">${cosmeticsHTML}</div><div class="parchment-chips">${titlesHTML}</div></div><div class="box" style="margin-top:8px"><strong>🦅 Bestiario</strong><div class="parchment-chips">${bestiaryHTML}</div></div><div style="margin-top:8px">${encountersHTML(user)}</div><div class="grid g2" style="margin-top:8px">${profileYearSections}</div>${profileActions}</section>
+    <div class="parchment-bottom"><button class="btn profile-share-btn parchment-share-btn" data-do="shareParchmentProfile" data-id="${user.id}" type="button">COMPARTIR MI EXPEDIENTE</button></div>
+    <div class="row" style="justify-content:center"><button class="btn" data-do="closeModal" type="button">Cerrar</button></div>
+  </div>`;
+  openModal(html,true,'parchment-modal');
+}
 function openMagicProfileModal(){
-  const u = me(); must(u, 'Inicia sesión con tu personaje primero');
-  const p = magicProfileProgress(u);
-  const profileYear=userYear(u);
-  const core = WAND_CORES[wandCoreOf(u)];
-  const wood = u.wand ? wandWoodInfo(u.wand.wood) : null;
-  const woodName = (wood && wood.name) || WAND_WOOD_LABEL[u.wand && u.wand.wood] || (u.wand && u.wand.wood) || '';
-  const wandHTML = u.wand
-    ? `<div class="box wand-card" style="border-left:3px solid var(--gold)">
-        <div class="row" style="justify-content:space-between;align-items:flex-start">
-          <strong style="font-size:15px">🪄 Mi varita de Ollivanders</strong>
-          <span class="pill ${core&&core.tier==='exotico'?'warn':'gold'}">${core?core.icon+' '+esc(core.name):'Núcleo mágico'}</span>
-        </div>
-        <div class="wand-specs" style="margin-top:8px">
-          <span><b>Madera:</b> ${esc(woodName)}</span>
-          <span><b>Longitud:</b> ${esc(String(u.wand.length))} cm</span>
-          <span><b>Núcleo:</b> ${core?esc(core.name):'—'}</span>
-          ${core&&core.tier==='exotico'?'<span><b>Calidad:</b> Exótica</span>':''}
-        </div>
-        ${core&&core.passive?`<p class="wand-passive" style="margin-top:8px"><b>✨ Pasiva activa:</b> ${esc(core.passive)}</p>`:''}
-        ${wood&&wood.lore?`<p class="wand-lore" style="margin-top:8px"><b>La madera:</b> ${esc(wood.lore)}</p>`:''}
-        ${core&&core.desc?`<p class="wand-lore" style="margin-top:6px"><b>El núcleo:</b> ${esc(core.desc)}</p>`:''}
-        <p class="muted" style="font-size:11px;margin-top:6px">«La varita elige al mago.» — Garrick Ollivander</p>
-        ${(Number(u.wandRedos)||0)<1?`<button class="btn sm" type="button" data-do="retryWandCeremony" style="margin-top:8px" title="Si crees que hubo un error, puedes repetir la ceremonia una única vez">🔁 Repetir la ceremonia (una vez)</button>`:''}
-      </div>`
-    : `<div class="box" style="border-left:3px solid var(--line)">
-        <strong>🪄 Sin varita</strong>
-        <p class="muted" style="font-size:12px;margin-top:4px">Visita Ollivanders en el Callejón Diagon para completar la ceremonia y desbloquear tu pasiva de núcleo.</p>
-        <button class="btn sm gold" type="button" data-do="openWandCeremony" style="margin-top:6px">Ir a la Ceremonia</button>
-      </div>`;
-
-  const bar = (label,val,total,icon)=>`<div class="box" style="display:flex;flex-direction:column;gap:4px">
-      <div class="row" style="justify-content:space-between"><span>${icon} ${label}</span><b class="mono">${val}${total!=null?'/'+total:''}</b></div>
-      ${total?`<span class="stat-bar"><i style="width:${Math.min(100,Math.round(val/total*100))}%;background:var(--gold)"></i></span>`:''}
-    </div>`;
-
-  // Títulos: equipables (validados en el servidor).
-  const titles = u.unlockedTitles||[];
-  const titlesHTML = titles.length
-    ? titles.map(id=>{ const t=TITLES[id]; const on=u.title===id;
-        return `<button class="chip ${on?'on':''}" type="button" data-do="equipTitle" data-id="${id}" title="${esc(t.desc)}">${t.icon} ${esc(t.name)}${on?' ✓':''}</button>`; }).join('')
-    : '<p class="muted" style="font-size:13px">Aún no has desbloqueado títulos. Completa logros del castillo para conseguirlos.</p>';
-
-  // Guardarropa: prendas desbloqueadas y equipables.
-  const cos = u.unlockedCosmetics||[];
-  const cosHTML = cos.length
-    ? cos.map(id=>{ const c=COSMETICS[id]; if(!c) return ''; const on=(u.equippedCosmetics||[]).includes(id);
-        return `<button class="chip ${on?'on':''}" type="button" data-do="equipCosmetic" data-id="${id}" title="${esc(c.desc||'')}">${c.icon||'🎁'} ${esc(c.name||id)}${on?' ✓':''}</button>`; }).join('')
-    : '<p class="muted" style="font-size:13px">Sin prendas aún. Sube la amistad con los personajes del canon al máximo para desbloquear sus prendas icónicas.</p>';
-
-  // Clubes extracurriculares (Tanda 3.2): barras de progreso paralelas.
-  const clubsHTML = P3_READY() ? P3.clubs.map(c=>{
-    const xp=clubXp(u,c.id), lvl=clubLevel(u,c.id), step=c.step||40;
-    const intoLvl=xp%step, pct=lvl>=c.maxLevel?100:Math.round(intoLvl/step*100);
-    return `<div class="box" style="display:flex;flex-direction:column;gap:4px;border-left:3px solid ${esc(c.color||'var(--gold)')}">
-      <div class="row" style="justify-content:space-between"><span>${c.icon} ${esc(c.name)}</span><b class="mono">Nv. ${lvl}</b></div>
-      <span class="stat-bar"><i style="width:${pct}%;background:${esc(c.color||'var(--gold)')}"></i></span>
-      <span class="muted" style="font-size:11px">${xp} XP${lvl>=c.maxLevel?' · nivel máximo':` · ${step-intoLvl} para el siguiente nivel`}</span>
-    </div>`; }).join('')
-    : '<p class="muted" style="font-size:13px">Cargando clubes…</p>';
-
-  // Bestiario: criaturas registradas y pendientes.
-  const best = u.bestiary||[];
-  const bestHTML = Object.values(CREATURES).map(c=>{
-    const seen=best.includes(c.id);
-    return `<div class="box" style="text-align:center;opacity:${seen?1:.5}">
-      <div style="font-size:26px">${seen?c.icon:'❓'}</div>
-      <strong style="font-size:13px">${seen?esc(c.name):'???'}</strong>
-      <p class="muted" style="font-size:11px">${seen?esc(c.desc):'Criatura por descubrir en '+esc(roomName(c.room))}</p>
-    </div>`; }).join('');
-
-  let html = `<div class="row" style="justify-content:space-between;width:100%;margin-bottom:8px">
-    <div><h3 style="font-size:20px;color:var(--gold)">📜 Mi Expediente Mágico</h3>
-      <p class="muted" style="font-size:13px">${esc(u.username)}${u.title&&TITLES[u.title]?` · ${TITLES[u.title].icon} ${esc(TITLES[u.title].name)}`:''}</p></div>
-    <span class="pill gold mono">🪙 ${u.galeones||0}</span>
-  </div>
-  <div class="grid g2" style="width:100%;text-align:left;gap:10px">
-    ${wandHTML}
-    <div class="box" style="display:flex;flex-direction:column;gap:6px">
-      <strong>🏅 Títulos equipables</strong>
-      <div class="chips">${titlesHTML}</div>
-    </div>
-    <div class="box" style="display:flex;flex-direction:column;gap:6px">
-      <strong>👗 Guardarropa</strong>
-      <div class="chips">${cosHTML}</div>
-    </div>
-    <div class="box" style="display:flex;flex-direction:column;gap:6px">
-      <strong>📊 Progreso de colecciones</strong>
-      <div class="grid g2" style="gap:6px">
-        ${bar('Pruebas de Merlín',p.merlin,p.merlinTotal,'🌿')}
-        ${bar('Lunas Demiguise',p.demiguise,p.demiguiseTotal,'🌙')}
-        ${bar('Cromos',p.cromos,p.cromosTotal,'🐸')}
-        ${bar('Páginas de Guía',p.guide,p.guideTotal,'📖')}
-        ${bar('Criaturas avistadas',p.bestiary,p.bestiaryTotal,'🦅')}
-        ${bar('Hechizos',p.spells,null,'✨')}
-        ${bar('Puertas de Aritmancia',p.arithmancy,p.arithmancyTotal,'🔢')}
-        ${bar('Pasadizos secretos',p.passages,p.passagesTotal,'🗺️')}
-        ${bar('Constelaciones',p.constellations,p.constellationsTotal,'🔭')}
-        ${bar('Cofres abiertos',p.chests,p.chestsTotal,'🧰')}
-      </div>
-      <p class="muted" style="font-size:12px">🔓 Nivel de Alohomora: <b style="color:var(--gold)">Nv. ${alohomoraLevelOf(u)}</b> (${(u.demiguiseCollected||[]).length} lunas entregadas · 3 → Nv. 2 · 6 → Nv. 3)</p>
-    </div>
-    <div class="box" style="display:flex;flex-direction:column;gap:6px;grid-column:1/-1">
-      <strong>🏅 Clubes extracurriculares</strong>
-      <div class="grid g3" style="gap:6px">${clubsHTML}</div>
-      <p class="muted" style="font-size:12px">La XP de cada club sube automáticamente al ganar XP en sus materias afines: <b>Esfinge</b> (Encantamientos/Astronomía/Transformaciones/Runas), <b>Hipogrifo</b> (Pociones/Herbología/Criaturas) y <b>Dragón</b> (DCAO/Vuelo).</p>
-    </div>
-    <div class="box" style="display:flex;flex-direction:column;gap:6px;grid-column:1/-1">
-      <strong>🦅 Álbum de Criaturas Mágicas (Bestiario)</strong>
-      <div class="grid g4" style="gap:6px">${bestHTML}</div>
-    </div>
-    ${profileYear>=1?`<div class="box" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>🪞 Espejo de Oesed</strong><p class="muted" style="font-size:12px">Una visión breve de tus vínculos, atributos y logros. Disponible una vez por hora.</p></div><button class="btn sm gold" data-do="mirrorOfErised" type="button">Mirar el Espejo de Oesed</button></div>`:''}
-    ${profileYear>=4?`<div class="box" style="grid-column:1/-1"><strong>🫧 Pensadero · últimos recuerdos</strong><p class="muted" style="font-size:12px">Tus últimos 15 hitos mágicos, guardados automáticamente.</p><div class="grid" style="gap:6px;margin-top:8px">${(Array.isArray(u.memories)?u.memories:[]).slice(-15).reverse().map(m=>`<div class="box" style="padding:8px"><span>${esc(m.text)}</span><small class="muted" style="display:block">${new Date(Number(m.at)||Date.now()).toLocaleDateString('es-CL')}</small></div>`).join('')||'<p class="muted">Aún no hay recuerdos en el Pensadero.</p>'}</div></div>`:''}
-    ${profileYear>=3&&u.timeTurnerOwned?`<div class="box" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>⏳ Giratiempo</strong><p class="muted" style="font-size:12px">Reinicia tus cooldowns de clase. Uso limitado a una vez por día real.</p></div><button class="btn sm gold" data-do="useTimeTurner" type="button">Usar el Giratiempo</button></div>`:''}
-    ${encountersHTML(u)}
-  </div>
-  <div class="row" style="margin-top:12px;justify-content:center"><button class="btn sm" data-do="closeModal" type="button">Cerrar</button></div>`;
-  openModal(html, true);
+  const user=me();must(user,'Inicia sesión con tu personaje primero');
+  openParchmentProfile(user,true);
 }
 
 /* Perfil de jugador: ficha compacta y rápida de la cuenta activa. */
@@ -7255,6 +7406,18 @@ socket.on('profile:update',(data)=>{
   }
   (data.newTitles||[]).forEach(id=>{ if(TITLES[id]) toast(`🏅 Nuevo título: ${TITLES[id].icon} ${TITLES[id].name}`); });
   renderAll();
+  const sheet=document.querySelector('.parchment-sheet');
+  if(u&&sheet&&Number(sheet.dataset.profileId)===Number(u.id)){
+    resetProfile3DTo2D();
+    sheet.querySelectorAll('[data-do="equipCosmetic"]').forEach(button=>{
+      const cosmetic=COSMETICS[button.dataset.id],equipped=(u.equippedCosmetics||[]).includes(button.dataset.id);
+      button.classList.toggle('on',equipped);if(cosmetic)button.textContent=`${cosmetic.icon||'🎁'} ${cosmetic.name}${equipped?' ✓':''}`;
+    });
+    sheet.querySelectorAll('[data-do="equipTitle"]').forEach(button=>{
+      const title=TITLES[button.dataset.id],equipped=u.title===button.dataset.id;
+      button.classList.toggle('on',equipped);if(title)button.textContent=`${title.icon} ${title.name}${equipped?' ✓':''}`;
+    });
+  }
 });
 socket.on('world:magicFindResult',(data)=>{
   if(!data||!data.found) return;
@@ -8225,27 +8388,19 @@ function openChestNow(chestId){
 
 
 function studentSheet(id){
-  const u=db.users.find(x=>x.id===id);if(!u)return;
-  const rank=u.house?db.users.filter(x=>x.house===u.house).sort((a,b)=>b.points-a.points).findIndex(x=>x.id===id)+1:null,q=u.house?API.slot(u.id,u.house):null;
-  const loc=roomName(userLoc(u));
-  const cur=me();
-  const yr=userYear(u), enrolled=isEnrolled(u);
-  openModal(`<span class="pawn big">${av(u,84)}</span><h3 style="font-size:24px">${esc(u.username)}</h3><div class="row">${hbadge(u.house)}${yearBadge(u)}${u.is_npc&&enrolled?npcPathBadge(u):(!u.is_npc?'<span class="pill gold">👤 Jugador real</span>':'')}</div>
-   ${u.is_npc&&u.npc_trait?`<p class="muted" style="font-size:13px">“${esc(u.npc_trait)}”</p>`:''}
-   ${u.is_npc&&u.personality&&u.personality.length?`<p style="font-size:12px;margin-top:4px"><span class="muted">Personalidad:</span> ${u.personality.map(t=>`<span class="pill" style="font-size:10px;padding:1px 6px">${t}</span>`).join(' ')}</p>` : ''}
-   ${relationshipBadge(u.id)?`<p style="font-size:12px;margin-top:6px">${relationshipBadge(u.id)}</p>`:''}
-   <div class="grid g2" style="width:100%;text-align:left;gap:8px;margin-top:8px">${[['Curso en Hogwarts',yr===0?`Aún no ingresa (entra en Año ${1-(u.yearOffset||0)})`:yr===8?'Graduado':`${yr}.º curso`],['Puntos',enrolled?u.points:'—'],['XP de vuelo',enrolled?u.flight_xp:'—'],['Rango en su casa',(enrolled&&rank)?'#'+rank:'—'],['Quidditch',q?q.pos+' #'+q.rank:'Fuera del equipo'],['Ubicación actual',yr===0?'La Madriguera / Fuera de Hogwarts':yr===8?'Ministerio / Graduado':loc]].map(([k,v])=>`<div class="box"><span class="muted" style="font-size:12px;display:block">${k}</span><strong class="mono">${esc(v)}</strong></div>`).join('')}</div>
-   <div class="row" style="margin-top:8px">
-     ${enrolled?`<button class="btn" data-do="showOnMap" data-id="${id}" type="button">Verlo en el castillo</button>`:''}
-     ${(u.is_npc&&enrolled)?`<button class="btn gold" data-do="openNpcTrial" data-id="${id}" type="button">🌟 Hacer Prueba / Decidir destino</button>`:''}
-     ${(u.is_npc&&u.is_canon)?`<button class="btn" data-do="openNpcChat" data-id="${id}" type="button">💬 Hablar</button>`:''}
-     ${(!u.is_npc && (!cur || cur.id!==u.id))?`<button class="btn gold" data-do="openComposeLetter" data-id="${id}" type="button">✉️ Enviar Lechuza</button>`:''}
-     ${(!u.is_npc && (!cur || cur.id!==u.id))?`<button class="btn" data-do="loginAsStu" data-name="${esc(u.username)}" type="button">🔑 Es mi personaje</button>`:''}
-     ${u.is_npc?romanceInterventionButtons({id:u.id,name:u.username,prof:false}):''}
-     <button class="btn" data-do="closeModal" type="button">Cerrar</button>
-   </div>`);
+  const user=db.users.find(item=>Number(item.id)===Number(id));if(!user)return;
+  const current=me(),isOwn=!!(current&&Number(current.id)===Number(user.id));
+  const year=userYear(user),enrolled=isEnrolled(user),rank=user.house?db.users.filter(item=>item.house===user.house).sort((a,b)=>b.points-a.points).findIndex(item=>Number(item.id)===Number(user.id))+1:null;
+  const position=user.house?API.slot(user.id,user.house):null,location=roomName(userYear(user)===0?'comedor':userYear(user)>=8?'comedor':userLoc(user));
+  if(!isOwn&&current)socket.emit('profile:view',{targetId:user.id});
+  const details=`<div class="box"><strong>📍 Datos del castillo</strong><div class="grid g2" style="margin-top:7px"><div>Curso: <b>${year===0?`Aún no ingresa (Año ${1-(Number(user.yearOffset)||0)})`:year>=8?'Graduado':`${year}.º`}</b></div><div>Ubicación: <b>${esc(location)}</b></div><div>XP de vuelo: <b>${enrolled?Number(user.flight_xp)||0:'—'}</b></div><div>Rango de casa: <b>${enrolled&&rank?'#'+rank:'—'}</b></div><div>Quidditch: <b>${position?`${esc(position.pos)} #${position.rank}`:'Fuera del equipo'}</b></div></div>${user.is_npc&&user.npc_trait?`<p class="hint" style="margin-top:7px">${esc(user.npc_trait)}</p>`:''}${user.is_npc&&user.personality&&user.personality.length?`<p class="hint">Personalidad: ${user.personality.map(tag=>`<span class="parchment-chip">${esc(tag)}</span>`).join('')}</p>`:''}${relationshipBadge(user.id)?`<p style="margin-top:7px">${relationshipBadge(user.id)}</p>`:''}</div>`;
+  const actions=`${enrolled?`<button class="btn" data-do="showOnMap" data-id="${user.id}" type="button">Ver en el castillo</button>`:''}
+    ${user.is_npc&&enrolled?`<button class="btn gold" data-do="openNpcTrial" data-id="${user.id}" type="button">🌟 Hacer Prueba / Decidir destino</button>`:''}
+    ${user.is_npc&&user.is_canon?`<button class="btn" data-do="openNpcChat" data-id="${user.id}" type="button">💬 Hablar</button>`:''}
+    ${!user.is_npc&&!isOwn?`<button class="btn gold" data-do="openComposeLetter" data-id="${user.id}" type="button">✉️ Enviar Lechuza</button><button class="btn" data-do="loginAsStu" data-name="${esc(user.username)}" type="button">🔑 Es mi personaje</button>`:''}
+    ${user.is_npc?romanceInterventionButtons({id:user.id,name:user.username,prof:false}):''}`;
+  openParchmentProfile(user,isOwn,details+`<div class="parchment-profile-actions">${actions}</div>`);
 }
-
 
 /* ===== PROFESORADO INTERACTIVO ===== */
 function renderProfessors(){
@@ -11436,6 +11591,17 @@ document.addEventListener('click',e=>{
   const d=b.dataset;
   if(d.do==='modalBg'){if(e.target===b)closeModal();return}
   try{switch(d.do){
+    case 'profileTab':{
+      const tab=d.tab,sheet=b.closest('.parchment-sheet');if(!sheet)return;
+      resetProfile3DTo2D();
+      sheet.querySelectorAll('.parchment-tab').forEach(button=>button.classList.toggle('active',button.dataset.tab===tab));
+      sheet.querySelectorAll('.parchment-tab-panel').forEach(panel=>panel.classList.toggle('active',panel.dataset.profilePanel===tab));
+      break;
+    }
+    case 'toggleProfile3D':toggleProfile3D(d.view,Number(d.id));break;
+    case 'profileDiploma':{const user=db.users.find(item=>Number(item.id)===Number(d.id));if(user)openProfileDiploma(user);break;}
+    case 'downloadProfileDiploma':downloadProfileDiploma();break;
+    case 'shareParchmentProfile':shareProfileSummary(Number(d.id));break;
     case 'closeModal':closeModal();break;
     case 'openNewChar':newStudent();break;
     case 'openLogin':openLoginModal();break;
@@ -11750,7 +11916,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&$('loginPass')&&(document.activeElement===$('loginName')||document.activeElement===$('loginPass'))){
     e.preventDefault();
-    try{API.login($('loginName').value,$('loginPass').value);closeModal();}catch(err){toast(err.message);}
+    try{API.login($('loginName').value,$('loginPass').value);}catch(err){toast(err.message);}
   }
 });
 document.addEventListener('input',e=>{if(e.target.id==='pitch')pitchDraft=e.target.value});

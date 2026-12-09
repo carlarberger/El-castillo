@@ -1480,6 +1480,7 @@ const slugify = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g
 
 const U = (id, username, house, points, flight_xp, role, is_admin, look, is_npc = false, pass = '', loc = 'comedor', npc_trait = '', is_canon = false, yearOffset = 0) => ({
   id, username, house, points, flight_xp, role, is_admin,
+  profileViews: 0,
   is_npc: !!is_npc,
   is_canon: !!is_canon,
   pass: pass || '',
@@ -3360,6 +3361,7 @@ function mergeServerAuthority(serverUser, incomingUser) {
   }
   // Contador de repeticiones de la ceremonia: solo crece (anti-abuso).
   out.wandRedos = Math.max(0, Number(serverUser.wandRedos) || 0, Number(incomingUser.wandRedos) || 0);
+  out.profileViews = Math.max(0, Number(serverUser.profileViews) || 0, Number(incomingUser.profileViews) || 0);
   // Clubes extracurriculares (Tanda 3.2): la XP de cada club y sus hitos son
   // autoritativos del servidor. El servidor es el único que concede XP de club
   // (por clases, pociones, herbología y exámenes), así que un cliente con datos
@@ -3373,7 +3375,7 @@ function mergeServerAuthority(serverUser, incomingUser) {
   out.defenseCount = Math.max(0, Number(serverUser.defenseCount) || 0, Number(incomingUser.defenseCount) || 0);
   out.defenseGraceUntil = Math.max(0, Number(serverUser.defenseGraceUntil) || 0);
   out.memories = [...new Map([...(Array.isArray(serverUser.memories) ? serverUser.memories : []), ...(Array.isArray(incomingUser.memories) ? incomingUser.memories : [])].filter(m => m && typeof m.text === 'string').slice(-30).map(m => [String(m.id || m.text), m])).values()].slice(-15);
-  out.timeTurnerOwned = !!serverUser.timeTurnerOwned;
+  out.timeTurnerOwned = !!serverUser.timeTurnerOwned || Number(serverUser.academic_progress) >= 80 || Number(incomingUser.academic_progress) >= 80;
   out.timeTurnerLastUsed = Math.max(0, Number(serverUser.timeTurnerLastUsed) || 0);
   out.lastMirrorAt = Math.max(0, Number(serverUser.lastMirrorAt) || 0);
   // Fase 5: los contadores de los eventos sociales solo crecen. El servidor es
@@ -3704,7 +3706,8 @@ function sanitizeState(state) {
     if (u.patronus !== null && !PATRONUS_IDS.includes(u.patronus)) u.patronus = null;
     if (typeof u.patronusImage !== 'string') u.patronusImage = null;
     u.memories = Array.isArray(u.memories) ? u.memories.filter(m => m && typeof m.text === 'string').slice(-15) : [];
-    u.timeTurnerOwned = !!u.timeTurnerOwned;
+    u.profileViews = Math.max(0, Math.floor(Number(u.profileViews) || 0));
+    u.timeTurnerOwned = !!u.timeTurnerOwned || Number(u.academic_progress) >= 80;
     u.timeTurnerLastUsed = Math.max(0, Number(u.timeTurnerLastUsed) || 0);
     u.lastMirrorAt = Math.max(0, Number(u.lastMirrorAt) || 0);
     if (typeof u.animagusImage !== 'string') u.animagusImage = null;
@@ -4630,7 +4633,13 @@ function emitPresence() {
 
 io.on('connection', async (socket) => {
   try {
-    const currentState = await loadState();
+    let currentState = memoryState;
+    try {
+      currentState = await loadState();
+    } catch (loadErr) {
+      console.error('No se pudo cargar el estado al conectar; se usa memoryState:', loadErr.message);
+      currentState = memoryState;
+    }
     socket.emit('init_db', publicState(currentState));
     // Catálogos de la Tanda 2 (páginas, aritmancia, pasadizos, constelaciones,
     // cofres): el servidor es la fuente de verdad de sus definiciones.
@@ -4687,9 +4696,14 @@ io.on('connection', async (socket) => {
       socket.data.isAdmin = false;
       if (typeof ack === 'function') ack({ ok: true });
     });
+    const isRoleAdmin = () => {
+      const uid = Number(socket.data && socket.data.userId) || 0;
+      const u = uid ? memoryState.users.find(user => Number(user.id) === uid) : null;
+      return !!(socket.data.isAdmin || (u && u.is_admin));
+    };
 
     socket.on('admin:announce', async (data, ack) => {
-      if (!socket.data.isAdmin) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
+      if (!isRoleAdmin()) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
       const message = String(data && data.message || '').replace(/[<>]/g, '').trim().slice(0, 400);
       if (!message) return typeof ack === 'function' && ack({ ok: false, error: 'Escribe un anuncio.' });
       io.emit('canon:event', { title: '🎬 Dirección de Rol', message });
@@ -4697,7 +4711,7 @@ io.on('connection', async (socket) => {
     });
 
     socket.on('admin:npcSay', async (data, ack) => {
-      if (!socket.data.isAdmin) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
+      if (!isRoleAdmin()) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
       const name = String(data && data.name || '').trim().slice(0, 60);
       const text = String(data && data.message || '').replace(/[<>]/g, '').trim().slice(0, 300);
       const speaker = (memoryState.users || []).find(x => x.is_npc && x.username === name)
@@ -4713,7 +4727,7 @@ io.on('connection', async (socket) => {
     });
 
     socket.on('admin:setWeather', async (data, ack) => {
-      if (!socket.data.isAdmin) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
+      if (!isRoleAdmin()) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
       const weather = String(data && data.weather || '');
       if (!WEATHER_OPTIONS.includes(weather)) return typeof ack === 'function' && ack({ ok: false, error: 'Clima desconocido.' });
       memoryState.weather = weather;
@@ -4724,7 +4738,7 @@ io.on('connection', async (socket) => {
     });
 
     socket.on('admin:giveTimeTurner', async (data, ack) => {
-      if (!socket.data.isAdmin) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
+      if (!isRoleAdmin()) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
       const target = memoryState.users.find(x => Number(x.id) === Number(data && data.userId) && !x.is_npc);
       if (!target) return typeof ack === 'function' && ack({ ok: false, error: 'Alumno no encontrado.' });
       target.timeTurnerOwned = true;
@@ -5117,6 +5131,29 @@ io.on('connection', async (socket) => {
         }
       } catch (err) {
         console.error('Error avisando de lechuzas de NPC pendientes:', err.message);
+      }
+    });
+
+    socket.on('profile:view', async (data, ack) => {
+      const reply = result => { if (typeof ack === 'function') ack(result); };
+      const viewerId = Number(socket.data && socket.data.userId) || 0;
+      const targetId = Number(data && data.targetId) || 0;
+      if (!socket.data.authenticated || !viewerId || !targetId || viewerId === targetId) return reply({ ok: false });
+      const target = (memoryState.users || []).find(user => Number(user.id) === targetId);
+      if (!target) return reply({ ok: false });
+      const seen = socket.data.profileViewsSeen instanceof Map ? socket.data.profileViewsSeen : new Map();
+      const now = Date.now(), lastAt = Number(seen.get(targetId)) || 0;
+      if (now - lastAt < 3000) return reply({ ok: true, profileViews: Number(target.profileViews) || 0, counted: false });
+      seen.set(targetId, now);
+      socket.data.profileViewsSeen = seen;
+      target.profileViews = Math.max(0, Math.floor(Number(target.profileViews) || 0)) + 1;
+      try {
+        await saveState(memoryState);
+        io.emit('profile:viewsUpdated', { targetId, profileViews: target.profileViews });
+        reply({ ok: true, profileViews: target.profileViews, counted: true });
+      } catch (err) {
+        console.error('Error registrando visita de expediente:', err.message);
+        reply({ ok: false });
       }
     });
 
@@ -5987,7 +6024,7 @@ io.on('connection', async (socket) => {
     };
     socket.on('triwizard:start', async (data, ack) => {
       const reply = r => { if (typeof ack === 'function') ack(r); };
-      if (!socket.data.isAdmin) return reply({ ok: false, error: 'Solo Admin puede abrir el Cáliz.' });
+      if (!isRoleAdmin()) return reply({ ok: false, error: 'Solo Admin puede abrir el Cáliz.' });
       if (Number(memoryState.schoolYear) !== 4) return reply({ ok: false, error: 'El Torneo solo se celebra en el Año 4.' });
       memoryState.triwizard = { open: true, entries: [], champions: {}, currentTrial: 0, challenge: null, bets: [], completed: false };
       await saveState(memoryState); io.emit('sync_db', { db: publicState(memoryState), reason: null }); reply({ ok: true });
@@ -6003,7 +6040,7 @@ io.on('connection', async (socket) => {
     });
     socket.on('triwizard:draw', async (data, ack) => {
       const reply = r => { if (typeof ack === 'function') ack(r); };
-      if (!socket.data.isAdmin) return reply({ ok: false, error: 'Solo Admin puede elegir campeones.' });
+      if (!isRoleAdmin()) return reply({ ok: false, error: 'Solo Admin puede elegir campeones.' });
       if (Number(memoryState.schoolYear) !== 4) return reply({ ok: false, error: 'El Torneo solo se celebra en el Año 4.' });
       const t = triState(); if (!t.open) return reply({ ok: false, error: 'Abre primero las inscripciones.' });
       t.champions = {};
@@ -6774,7 +6811,7 @@ io.on('connection', async (socket) => {
         const u = profileUser();
         if (!u) return reply({ ok: false, error: 'Inicia sesión primero.' });
         if (userYear(memoryState, u) < 3) return reply({ ok: false, error: 'El Giratiempo solo puede usarse desde 3.º curso.' });
-        if (!u.timeTurnerOwned) return reply({ ok: false, error: 'Aún no has obtenido un Giratiempo.' });
+        if (!u.timeTurnerOwned && Number(u.academic_progress) < 80) return reply({ ok: false, error: 'Aún no has obtenido un Giratiempo.' });
         const now = Date.now(), day = 24 * 60 * 60 * 1000;
         if (now - (Number(u.timeTurnerLastUsed) || 0) < day) return reply({ ok: false, error: 'El Giratiempo solo puede usarse una vez por día real.' });
         memoryState.cooldowns = memoryState.cooldowns || {};
