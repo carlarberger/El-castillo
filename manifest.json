@@ -1,0 +1,16 @@
+{
+  "name": "El Castillo",
+  "short_name": "El Castillo",
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#0b0a1f",
+  "background_color": "#0b0a1f",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
