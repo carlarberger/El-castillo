@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "license": "CC-BY-4.0",
+  "attribution": "El Castillo contributors",
+  "notice": "Original vector illustrations created for El Castillo; no third-party character artwork is included.",
+  "images": {
+    "ciervo": { "name": "Ciervo de Plata", "path": "/assets/patronus/ciervo.svg", "mediaType": "image/svg+xml" },
+    "nutria": { "name": "Nutria Juguetona", "path": "/assets/patronus/nutria.svg", "mediaType": "image/svg+xml" },
+    "lobo": { "name": "Lobo de Plata", "path": "/assets/patronus/lobo.svg", "mediaType": "image/svg+xml" },
+    "fenix": { "name": "Fénix Resplandeciente", "path": "/assets/patronus/fenix.svg", "mediaType": "image/svg+xml" },
+    "perro": { "name": "Perro Guardián", "path": "/assets/patronus/perro.svg", "mediaType": "image/svg+xml" },
+    "gato": { "name": "Gato Espectral", "path": "/assets/patronus/gato.svg", "mediaType": "image/svg+xml" }
+  }
+}

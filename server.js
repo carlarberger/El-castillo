@@ -11,6 +11,7 @@ const { promisify } = require('util');
 const scrypt = promisify(crypto.scrypt);
 const { MongoClient, ServerApiVersion } = require('mongodb');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+const PATRONUS_IMAGE_CATALOG = require('./assets/patronus/manifest.json');
 
 /* ===== IA GENERATIVA DE NPCs (GROQ) ===== */
 const AI_KEY = process.env.GROQ_API_KEY || '';
@@ -421,8 +422,8 @@ app.post('/api/generate-cromo', limitImageGeneration, async (req, res) => {
   }
 });
 
-// Patronus / Animago: genera un retrato con IA (Flux Schnell) y lo sube a R2.
-// Cachea por (tipo, forma, género) en db.spiritCache para no repetir generaciones.
+// Patronus: se sirve desde el catálogo estático local. Animago usa IA y se cachea
+// por forma y género en db.spiritCache para no repetir generaciones.
 app.post('/api/generate-spirit', limitImageGeneration, async (req, res) => {
   try {
     const type = String((req.body && req.body.type) || '').trim().toLowerCase();
@@ -434,6 +435,19 @@ app.post('/api/generate-spirit', limitImageGeneration, async (req, res) => {
     }
     if (!formName) return res.status(400).json({ ok: false, error: 'Falta el nombre de la forma.' });
 
+    // Los Patronus oficiales usan ilustraciones locales con licencia; no pasan por IA.
+    if (type === 'patronus') {
+      const catalogEntry = PATRONUS_IMAGE_CATALOG.images && PATRONUS_IMAGE_CATALOG.images[formId];
+      if (!catalogEntry) {
+        return res.status(404).json({ ok: false, error: 'No hay una ilustración catalogada para esa forma de Patronus.' });
+      }
+      return res.json({
+        ok: true, image: catalogEntry.path, type, cached: true, catalog: true,
+        license: PATRONUS_IMAGE_CATALOG.license,
+        attribution: PATRONUS_IMAGE_CATALOG.attribution
+      });
+    }
+
     const state = await loadState();
     if (!state.spiritCache || typeof state.spiritCache !== 'object') state.spiritCache = {};
     const cacheKey = `${type}_${formId}_${gender}`;
@@ -442,12 +456,10 @@ app.post('/api/generate-spirit', limitImageGeneration, async (req, res) => {
     }
 
     const genderWord = gender === 'f' ? 'female' : 'male';
-    const prompt = type === 'patronus'
-      ? `Ethereal, glowing silver-blue Patronus in the shape of a ${genderWord} ${formName}, made of pure magical light, floating in a dark enchanted forest, Harry Potter style, cinematic lighting, masterpiece, 8k, translucent, luminous, spirit animal`
-      : `A majestic ${genderWord} ${formName} with a magical golden aura, realistic but slightly mystical, in the Forbidden Forest, Harry Potter style, cinematic lighting, 8k`;
+    const prompt = `A majestic ${genderWord} ${formName} with a magical golden aura, realistic but slightly mystical, in the Forbidden Forest, Harry Potter style, cinematic lighting, 8k`;
 
     const base64Image = await generateImageWithAI(prompt);
-    const image = await uploadImageToR2(base64Image, type === 'patronus' ? 'patronus' : 'animagus');
+    const image = await uploadImageToR2(base64Image, 'animagus');
     state.spiritCache[cacheKey] = image;
     await saveState(state);
     res.json({ ok: true, image, type, cached: false });
@@ -3836,6 +3848,11 @@ function allowAuthAttempt(socket) {
   }
   return true;
 }
+function timingSafeTextEqual(left, right) {
+  const leftDigest = crypto.createHash('sha256').update(String(left)).digest();
+  const rightDigest = crypto.createHash('sha256').update(String(right)).digest();
+  return crypto.timingSafeEqual(leftDigest, rightDigest);
+}
 async function credentialsMatch(expected, received) {
   if (typeof expected !== 'string' || typeof received !== 'string' || !expected || received.length > 200) return false;
   if (expected.startsWith('scrypt$')) {
@@ -4510,6 +4527,27 @@ io.on('connection', async (socket) => {
       emitPresence();
     };
 
+    socket.on('admin:auth', (data, ack) => {
+      const reply = result => { if (typeof ack === 'function') ack(result); };
+      if (!allowAuthAttempt(socket)) {
+        socket.data.isAdmin = false;
+        return reply({ ok: false, error: 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.' });
+      }
+      const supplied = String((data && data.password) || '');
+      const expected = String(process.env.ADMIN_PASS || 'alohomora');
+      if (supplied.length > 200 || !timingSafeTextEqual(supplied, expected)) {
+        socket.data.isAdmin = false;
+        return reply({ ok: false, error: 'Contraseña de administrador incorrecta.' });
+      }
+      socket.data.isAdmin = true;
+      reply({ ok: true });
+    });
+
+    socket.on('admin:logout', (data, ack) => {
+      socket.data.isAdmin = false;
+      if (typeof ack === 'function') ack({ ok: true });
+    });
+
     // ⬅️ REGISTRO ATÓMICO DE NUEVOS JUGADORES (evita colisión de ID y carreras con sync_db)
     let registerSeq = 0;
     socket.on('user:register', async (payload, ack) => {
@@ -4611,8 +4649,8 @@ io.on('connection', async (socket) => {
     let lastSyncAt = 0;
 
     socket.on('sync_db', async (data) => {
-      // El estado global solo lo puede sincronizar un socket autenticado.
-      if (!socket.data.authenticated || !socket.data.userId) return;
+      // El estado global solo lo pueden sincronizar jugadores autenticados o el Admin validado por servidor.
+      if (!socket.data.isAdmin && (!socket.data.authenticated || !socket.data.userId)) return;
       const now = Date.now();
       if (now - lastSyncAt < 50) return;
       lastSyncAt = now;
@@ -7111,6 +7149,7 @@ module.exports = {
   publicState,
   credentialsMatch,
   hashCredential,
+  timingSafeTextEqual,
   getMemoryState: () => memoryState,
   applyLetterGiftToUser,
   grantLetterGift,

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Nutria juguetona</title>
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#c9e9ff"/><stop offset="1" stop-color="#78aeea"/></linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g fill="url(#silver)" stroke="url(#silver)" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <path stroke-width="5" d="M116 306c34-45 82-64 144-57 45 5 82 29 108 66 23 32 46 42 74 40-19 26-46 39-79 37-32-2-61-16-89-42-37 37-81 55-130 51-47-4-82-26-102-62 22 5 46-4 74-33z"/>
+    <path stroke-width="5" d="M304 253c13-42 42-65 82-63 35 2 59 27 59 61l-18 43-39 22-52-13z"/>
+    <path d="M357 202c1-22 13-37 31-38 17-1 28 12 27 31z"/>
+    <path fill="none" stroke-width="5" d="m402 270 20 2m-31 13 19 2m-42 3 19 3m-140-2c-20 18-31 39-35 64m72-58c-12 25-16 48-12 70m65-58 4 49"/>
+    <circle cx="405" cy="242" r="5" fill="#21345e" stroke="none"/>
+  </g>
+  <g fill="#eaf7ff"><circle cx="135" cy="167" r="4"/><circle cx="228" cy="111" r="3"/><circle cx="376" cy="369" r="5"/><circle cx="104" cy="378" r="3"/></g>
+</svg>

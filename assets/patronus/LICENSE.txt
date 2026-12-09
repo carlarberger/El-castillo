@@ -1,0 +1,7 @@
+The original SVG illustrations in this directory are licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+Attribution: El Castillo contributors
+License: https://creativecommons.org/licenses/by/4.0/
+
+The project manifest (manifest.json) records the license and attribution.

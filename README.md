@@ -20,6 +20,7 @@ El servidor escucha en `PORT` (por defecto `3000`) y sirve también el frontend.
 
 - `PORT`: puerto HTTP.
 - `MONGODB_URI`: conexión a MongoDB; se recomienda para producción.
+- `ADMIN_PASS`: contraseña del Modo Admin en el servidor (el valor por defecto es `alohomora`; configura una clave propia en producción).
 - `DB_FILE`: ruta alternativa para el respaldo local (útil en pruebas).
 - `GROQ_API_KEY` y opcionalmente `GROQ_MODEL`: chat y generación de texto de NPCs.
 - `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`: generación de imágenes.
@@ -35,3 +36,7 @@ Por defecto, el frontend usa el mismo origen en `localhost` y el endpoint alojad
 ## Pruebas
 
 `npm test` ejecuta pruebas unitarias y de integración de Socket.IO con una base temporal bajo el directorio del sistema; no utiliza ni modifica `db.json` del proyecto. Los subcomandos `npm run test:5unit` y `npm run test:5socket` permiten ejecutar cada conjunto por separado.
+
+## Catálogo de Patronus
+
+Las formas oficiales usan ilustraciones SVG locales en `assets/patronus/`; la API no invoca IA para Patronus. El catálogo `manifest.json` registra rutas, atribución y licencia CC BY 4.0. Los retratos de Animago siguen usando generación IA y su caché global. Para añadir formas, incorpora el SVG y actualiza el manifiesto, `PATRONUS_FORMS` en `index.html` y la lista de validación del servidor.

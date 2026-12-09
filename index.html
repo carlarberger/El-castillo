@@ -1114,6 +1114,7 @@ const PATRONUS_FORMS=[
 ];
 const patronusIcon=id=>PATRONUS_ICONS[id]||'✨';
 const patronusForm=id=>PATRONUS_FORMS.find(p=>p.id===id)||null;
+const patronusAssetUrl=id=>PATRONUS_ICONS[id]?`${BACKEND_URL}/assets/patronus/${id}.svg`:'';
 // Hechizo avanzado que se domina al superar Defensa y revela el Patronus.
 const EXPECTO_PATRONUM={id:'expecto_patronum',name:'Expecto Patronum',subject:'Defensa contra las Artes Oscuras',icon:'☀️',desc:'Invoca un guardián de plata con forma de animal que repele a los dementores.'};
 const hasExpectoPatronum=u=>hasSpell(u,EXPECTO_PATRONUM);
@@ -1131,7 +1132,7 @@ function unlockExpectoPatronum(u){
   if(first){const f=patronusForm(u.patronus);toast(`¡Has dominado Expecto Patronum! Tu Patronus es ${f.icon} ${f.name}`);}
   return first;
 }
-// --- Espíritus con imagen IA (Patronus y Animago) ---
+// Patronus usa un catálogo SVG estático; solo los retratos de Animago usan IA.
 const SPIRIT_CFG={
   patronus:{
     spell:'Expecto Patronum', overlay:'patronus-modal',
@@ -1175,7 +1176,7 @@ function spiritStageHTML(type,form,imgUrl,loading,error){
       <button class="btn sm" data-do="closeModal" type="button" style="margin-top:6px">🌑 Volver a la oscuridad</button>
     </div>`;
 }
-// Efecto visual mágico: invoca el espíritu a pantalla completa y genera su retrato con IA.
+// Invoca el espíritu a pantalla completa: Patronus del catálogo local, Animago generado por IA.
 async function invokeSpirit(type){
   const cfg=SPIRIT_CFG[type];
   const u=me(); must(u&&u.house,'Inicia sesión con tu personaje primero');
@@ -1183,6 +1184,12 @@ async function invokeSpirit(type){
   const field=spiritImageField(type);
   const render=(imgUrl,loading,error)=>openModal(spiritStageHTML(type,form,imgUrl,loading,error),false,null,cfg.overlay);
   fanfare();
+  if(type==='patronus'){
+    const catalogImage=patronusAssetUrl(form.id);
+    if(u[field]!==catalogImage){u[field]=catalogImage;commit('Patronus del catálogo público');}
+    render(catalogImage,false,null);
+    return;
+  }
   if(u[field]){ render(u[field],false,null); return; }
   // Si el retrato ya está en la caché global del servidor, la respuesta llega al
   // instante: solo mostramos el estado "Generando…" si la espera se alarga.
@@ -1197,7 +1204,7 @@ async function invokeSpirit(type){
     clearTimeout(loadTimer);
     if(!data||!data.image) throw new Error((data&&data.error)||'No se pudo invocar el espíritu.');
     u[field]=data.image;
-    commit(type==='patronus'?'Patronus IA generado':'Animago IA generado');
+    commit('Animago IA generado');
     render(data.image,false,null);
     toast(cfg.done);
   }catch(err){
@@ -1207,10 +1214,10 @@ async function invokeSpirit(type){
 }
 function summonPatronus(){ return invokeSpirit('patronus'); }
 function summonAnimagus(){ return invokeSpirit('animagus'); }
-// Miniaturas de los retratos IA en el perfil (solo si ya se generaron).
+// Miniaturas de los retratos de Patronus y Animago en el perfil.
 function spiritThumbsHTML(u){
   const items=[
-    {img:u.patronusImage,icon:u.patronus?patronusIcon(u.patronus):'✨',label:u.patronus?((patronusForm(u.patronus)||{}).name||'Patronus'):'Patronus',do:'summonPatronus',color:'#60a5fa'},
+    {img:u.patronus?patronusAssetUrl(u.patronus):u.patronusImage,icon:u.patronus?patronusIcon(u.patronus):'✨',label:u.patronus?((patronusForm(u.patronus)||{}).name||'Patronus'):'Patronus',do:'summonPatronus',color:'#60a5fa'},
     {img:u.animagusImage,icon:u.animagus?(ANIMAGUS_FORMS.find(a=>a.id===u.animagus)||{}).icon||'✨':'✨',label:u.animagus?((ANIMAGUS_FORMS.find(a=>a.id===u.animagus)||{}).name||'Animago'):'Animago',do:'summonAnimagus',color:'#fbbf24'}
   ].filter(it=>it.img);
   if(!items.length) return '';
@@ -1921,7 +1928,7 @@ function identifySocket(){
   const uid=Number(session.uid)||0;
   socket.emit('identify',{userId:uid,credential:session.passHash||''},(res)=>{
     if(!uid)return;
-    if(res&&res.ok){session.serverAuthenticated=true;return;}
+    if(res&&res.ok){session.serverAuthenticated=true;renderAll();return;}
     session.serverAuthenticated=false;
     clearLocalSession();
     toast((res&&res.error)||'No se pudo validar la sesión. Inicia sesión de nuevo.');
@@ -2953,7 +2960,7 @@ const API={
       toast('No hay conexión con el servidor para validar la cuenta.');
       return;
     }
-    const btn=document.querySelector('[data-do="login"]');
+    const btn=document.querySelector('[data-do="doLogin"]');
     if(btn)btn.disabled=true;
     let settled=false;
     const timer=setTimeout(()=>{
@@ -2969,7 +2976,7 @@ const API={
       session.uid=u.id;session.passHash=pHash;session.serverAuthenticated=true;
       localStorage.setItem('castillo_uid',String(u.id));
       localStorage.setItem('castillo_pass',pHash);
-      chime();renderAll();toast('¡Bienvenido de vuelta, '+u.username+'!');
+      closeModal();chime();renderAll();toast('¡Bienvenido de vuelta, '+u.username+'!');
     });
   },
   logout(){
@@ -5585,6 +5592,7 @@ function startDetentionMinigame(profName){
 function cromoImageUrl(val){
   if(!val) return '';
   const t=String(val);
+  if(t.startsWith('/assets/patronus/')) return new URL(t,BACKEND_URL||window.location.origin).toString();
   if(t.startsWith('http://')||t.startsWith('https://')||t.startsWith('data:')) return t;
   let mime='image/png';
   if(t.startsWith('/9j/')) mime='image/jpeg';
@@ -11417,7 +11425,7 @@ document.addEventListener('click',e=>{
     }
     case 'doLogin':{
       const nm=$('loginName')?.value||'',pw=$('loginPass')?.value||'';
-      API.login(nm,pw);closeModal();break;
+      API.login(nm,pw);break;
     }
     case 'logoutChar':API.logout();break;
     case 'editChar':openEditChar();break;
@@ -11783,19 +11791,28 @@ setInterval(()=>{
 document.getElementById('adminLoginBtn').addEventListener('click', () => {
   if (session.isAdmin) {
     session.isAdmin = false;
+    socket.emit('admin:logout');
     validateLocalSession();
     renderAll();
     toast('Modo Administrador cerrado.');
     return;
   }
   const pass = prompt('Introduce la contraseña de Administrador:');
-  if (pass === 'alohomora') {
-    session.isAdmin = true;
+  if (pass === null) return;
+  const button=document.getElementById('adminLoginBtn');
+  if(button)button.disabled=true;
+  let settled=false;
+  const timer=setTimeout(()=>{
+    if(settled)return;settled=true;if(button)button.disabled=false;
+    toast('El servidor no respondió. Comprueba la conexión e inténtalo de nuevo.');
+  },7000);
+  socket.emit('admin:auth',{password:pass},(res)=>{
+    if(settled)return;settled=true;clearTimeout(timer);if(button)button.disabled=false;
+    if(!res||!res.ok){toast((res&&res.error)||'No se pudo validar el acceso de administrador.');return;}
+    session.isAdmin=true;
     renderAll();
     toast('Acceso concedido. Ahora eres Admin en este navegador.');
-  } else if (pass !== null) {
-    toast('Contraseña incorrecta');
-  }
+  });
 });
 
 renderCourses();

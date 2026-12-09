@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Lobo de plata</title>
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#c9e9ff"/><stop offset="1" stop-color="#78aeea"/></linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g fill="url(#silver)" stroke="url(#silver)" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <path stroke-width="5" d="M96 276c19-39 54-61 102-66l64-6 48-31 41 2 44-35-4 48 39 33-26 28-56 8-29 34-13 53 12 67h-24l-29-62-23 4-13 58h-23l5-63-47-13-32 60h-22l21-77-42-20-42 28-23-10 27-45z"/>
+    <path stroke-width="4" d="m318 205 8-45 33 29m-1 42 29-1m-16 13 18 1m-194 12c12 27 33 42 65 45m-79-54-28-26"/>
+    <circle cx="367" cy="208" r="5" fill="#21345e" stroke="none"/>
+  </g>
+  <g fill="#eaf7ff"><circle cx="124" cy="156" r="4"/><circle cx="252" cy="121" r="3"/><circle cx="415" cy="350" r="5"/><circle cx="123" cy="372" r="3"/></g>
+</svg>

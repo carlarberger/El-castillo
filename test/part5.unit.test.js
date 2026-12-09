@@ -2,7 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { publicUser, publicState, credentialsMatch, hashCredential } = require('../server');
+const { publicUser, publicState, credentialsMatch, hashCredential, timingSafeTextEqual } = require('../server');
+const patronusCatalog = require('../assets/patronus/manifest.json');
+const fs = require('node:fs');
+const path = require('node:path');
 
 test('publicUser removes the credential verifier and exposes only its presence', () => {
   const source = { id: 9, username: 'Ariadna', pass: 'hp_private_verifier', points: 12 };
@@ -34,4 +37,18 @@ test('stored credentials use salted scrypt and verify successfully', async () =>
   assert.equal(await credentialsMatch(encoded, 'client-verifier'), true);
   assert.equal(await credentialsMatch(encoded, 'wrong'), false);
   assert.notEqual(await hashCredential('client-verifier'), encoded, 'each account hash should use a fresh salt');
+});
+
+test('all catalogued Patronus images exist locally and have explicit attribution', () => {
+  assert.equal(patronusCatalog.license, 'CC-BY-4.0');
+  assert.ok(patronusCatalog.attribution);
+  for (const entry of Object.values(patronusCatalog.images)) {
+    assert.match(entry.path, /^\/assets\/patronus\/[a-z]+\.svg$/);
+    assert.ok(fs.existsSync(path.join(__dirname, '..', entry.path.slice(1))));
+  }
+});
+
+test('admin password comparison handles both matching and mismatching values', () => {
+  assert.equal(timingSafeTextEqual('admin-key', 'admin-key'), true);
+  assert.equal(timingSafeTextEqual('admin-key', 'wrong-key'), false);
 });
