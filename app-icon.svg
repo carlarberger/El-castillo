@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#211b48"/><stop offset="1" stop-color="#080817"/></linearGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe69a"/><stop offset="1" stop-color="#d89a36"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <circle cx="370" cy="132" r="48" fill="url(#gold)"/>
+  <path d="M370 60v-24m0 192v-24m72-72h24m-192 0h24m123-51 17-17m-136 136 17-17m102 0 17 17m-136-136 17 17" fill="none" stroke="#ffe69a" stroke-linecap="round" stroke-width="9" opacity=".75"/>
+  <path d="M72 426V257l57 36v-94l63 45v-91l64 51v-69l64 72v-50l57 61v208z" fill="#17152c" stroke="#e5bd68" stroke-linejoin="round" stroke-width="12"/>
+  <path d="M201 426V318a55 55 0 0 1 110 0v108" fill="#d29c48" stroke="#ffe69a" stroke-width="10"/>
+  <path d="M226 426V320a30 30 0 0 1 60 0v106" fill="#111020"/>
+  <g fill="#ffe69a"><path d="m128 256 8 19 20 1-16 12 6 20-18-12-18 12 6-20-16-12 20-1z"/><path d="m355 238 6 14 15 1-12 9 5 15-14-9-13 9 5-15-12-9 15-1z"/></g>
+</svg>

@@ -12,6 +12,26 @@ const scrypt = promisify(crypto.scrypt);
 const { MongoClient, ServerApiVersion } = require('mongodb');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
 
+const WEATHER_OPTIONS = ['despejado', 'lluvia', 'nieve', 'tormenta', 'luna_llena'];
+const QUIDDITCH_ROUND_MS = 12000;
+const CLASS_COOLDOWN_KEYS = ['pociones', 'transformaciones', 'encantamientos', 'criaturas', 'defensa', 'herbologia', 'historia', 'vuelo', 'astronomia', 'runas'];
+const CANON_PROFESSOR_NAMES = ['Albus Dumbledore','Minerva McGonagall','Severus Snape','Rubeus Hagrid','Filius Flitwick','Pomona Sprout','Remus Lupin','Rolanda Hooch','Cuthbert Binns','Gilderoy Lockhart','Alastor Moody','Mad-Eye Moody','Dolores Umbridge','Horace Slughorn','Firenze'];
+const CANON_PROFESSOR_HOUSES = { 'Albus Dumbledore':'gryffindor','Minerva McGonagall':'gryffindor','Severus Snape':'slytherin','Rubeus Hagrid':'gryffindor','Filius Flitwick':'ravenclaw','Pomona Sprout':'hufflepuff','Remus Lupin':'gryffindor','Rolanda Hooch':'hufflepuff','Cuthbert Binns':'ravenclaw','Gilderoy Lockhart':'ravenclaw' };
+const TRI_WIZARD_TRIALS = [
+  { name: 'Dragón', prompt: 'El dragón lanza una llamarada: ¿qué defensa usarás?', answer: 'protego', choices: [{id:'protego',label:'Protego'}, {id:'incendio',label:'Incendio'}, {id:'accio',label:'Accio'}] },
+  { name: 'Lago Negro', prompt: '¿Qué recurso permite respirar bajo el agua?', answer: 'branquialgas', choices: [{id:'branquialgas',label:'Branquialgas'}, {id:'bezoar',label:'Bezoar'}, {id:'mandragora',label:'Mandrágora'}] },
+  { name: 'Laberinto', prompt: 'La oscuridad te rodea: ¿qué hechizo ilumina el camino?', answer: 'lumos', choices: [{id:'lumos',label:'Lumos'}, {id:'obliviate',label:'Obliviate'}, {id:'silencio',label:'Silencio'}] }
+];
+
+function addPlayerMemory(user, text, type = 'hito') {
+  if (!user) return;
+  user.memories = Array.isArray(user.memories) ? user.memories : [];
+  const clean = String(text || '').replace(/[<>]/g, '').trim().slice(0, 180);
+  if (!clean || user.memories.some(m => m && m.text === clean)) return;
+  user.memories.push({ id: `mem_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, type, text: clean, at: Date.now() });
+  user.memories = user.memories.slice(-15);
+}
+
 /* ===== IA GENERATIVA DE NPCs (GROQ) ===== */
 const AI_KEY = process.env.GROQ_API_KEY || '';
 const AI_URL = 'https://api.groq.com/openai/v1/chat/completions';
@@ -349,6 +369,44 @@ function npcPersonaKey(npcId, npcName) {
   return null;
 }
 
+async function resolveQuidditchIfReady(state, match, force = false) {
+  if (!match || match.status !== 'active' || match.resolving) return false;
+  const players = Array.isArray(match.players) ? match.players : [];
+  const deadline = Number(match.deadline) || (Date.now() + QUIDDITCH_ROUND_MS);
+  if (!force && players.some(p => !p.action) && Date.now() < deadline) return false;
+  match.resolving = true;
+  match.log = Array.isArray(match.log) ? match.log : [];
+  match.round = Math.max(1, Math.floor(Number(match.round) || 1));
+  match.sa = Math.max(0, Number(match.sa) || 0);
+  match.sb = Math.max(0, Number(match.sb) || 0);
+  match.max = Math.max(1, Math.floor(Number(match.max) || 30));
+  players.forEach(p => { if (!p.action) p.action = p.is_npc ? (QUIDDITCH_ACTIONS[p.pos] || ['idle'])[0] : 'idle'; });
+  const houseName = id => ({ gryffindor: 'Gryffindor', ravenclaw: 'Ravenclaw', slytherin: 'Slytherin', hufflepuff: 'Hufflepuff' }[id] || String(id));
+  const has = (h, pos, action) => players.some(p => p.house === h && p.pos === pos && p.action === action);
+  const act = (h, pos, action) => players.filter(p => p.house === h && p.pos === pos && p.action === action);
+  const keepA = has(match.a,'Guardián','block'), keepB = has(match.b,'Guardián','block');
+  const cheerA = (Number(match.cheerA)||0)*0.02, cheerB = (Number(match.cheerB)||0)*0.02;
+  const bludA = has(match.a,'Golpeador','hit') ? 0.12 : 0, bludB = has(match.b,'Golpeador','hit') ? 0.12 : 0;
+  act(match.a,'Cazador','attack').forEach(() => { if (Math.random() < Math.min(.75,(keepB?.17:.35)+cheerA+(has(match.a,'Cazador','attack')?.15:0)-bludB)) { match.sa+=10; match.log.push(`${houseName(match.a)} +10`); } });
+  act(match.b,'Cazador','attack').forEach(() => { if (Math.random() < Math.min(.75,(keepA?.17:.35)+cheerB+(has(match.b,'Cazador','attack')?.15:0)-bludA)) { match.sb+=10; match.log.push(`${houseName(match.b)} +10`); } });
+  if (Number(match.round) === Number(match.snitch) && !match.caught) {
+    if (has(match.a,'Buscador','search') && Math.random() < Math.min(.85,.5+cheerA+(has(match.a,'Buscador','search')?.18:0))) { match.caught=match.a; match.sa+=150; match.log.push(`¡${houseName(match.a)} atrapa la Snitch! +150`); }
+    else if (has(match.b,'Buscador','search') && Math.random() < Math.min(.85,.5+cheerB+(has(match.b,'Buscador','search')?.18:0))) { match.caught=match.b; match.sb+=150; match.log.push(`¡${houseName(match.b)} atrapa la Snitch! +150`); }
+    else { match.snitch=Number(match.snitch)+5; match.log.push('La Snitch esquiva a todos'); }
+  }
+  match.last=Number(match.round)||1; match.round=match.last+1; match.deadline=Date.now()+QUIDDITCH_ROUND_MS; match.resolving=false;
+  players.forEach(p => { const allowed=QUIDDITCH_ACTIONS[p.pos]||['idle']; p.action=p.is_npc?allowed[0]:null; });
+  if (match.caught || match.round>(Number(match.max)||30)) {
+    match.status='finished'; match.winner=match.sa>match.sb?match.a:match.sb>match.sa?match.b:'empate';
+    if (match.winner!=='empate') {
+      const h=(Array.isArray(state.houses)?state.houses:[]).find(x=>x.id===match.winner); if(h)h.points+=50;
+      players.filter(p=>p.house===match.winner).forEach(p=>{const u=state.users.find(x=>Number(x.id)===Number(p.uid));if(u){u.points=(Number(u.points)||0)+20;addPlayerMemory(u,`Ganaste un partido de Quidditch con ${houseName(match.winner)}.`,'quidditch');}});
+      match.log.push(`${houseName(match.winner)} gana: +50 pts`);
+    } else match.log.push('Empate');
+  }
+  return true;
+}
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -421,6 +479,60 @@ app.post('/api/generate-cromo', limitImageGeneration, async (req, res) => {
   }
 });
 
+const mirrorRequestBuckets = new Map();
+function limitMirrorRequests(req, res, next) {
+  const now = Date.now();
+  const ip = String(req.ip || req.socket.remoteAddress || 'unknown').slice(0, 100);
+  const recent = (mirrorRequestBuckets.get(ip) || []).filter(at => now - at < 60 * 60 * 1000);
+  if (recent.length >= 12) return res.status(429).json({ ok: false, error: 'El Espejo está en silencio por ahora. Inténtalo más tarde.' });
+  recent.push(now); mirrorRequestBuckets.set(ip, recent);
+  if (mirrorRequestBuckets.size > 5000) {
+    for (const [key, values] of mirrorRequestBuckets) if (!values.some(at => now - at < 60 * 60 * 1000)) mirrorRequestBuckets.delete(key);
+  }
+  next();
+}
+
+app.post('/api/mirror-of-erised', limitMirrorRequests, async (req, res) => {
+  try {
+    const uid = Number(req.body && req.body.userId);
+    const user = (memoryState.users || []).find(x => Number(x.id) === uid && !x.is_npc);
+    if (!user) return res.status(404).json({ ok: false, error: 'No se encontró tu expediente.' });
+    const credential = String(req.body && req.body.credential || '');
+    if (!user.pass || !await credentialsMatch(user.pass, credential)) return res.status(401).json({ ok: false, error: 'Inicia sesión para consultar tu Espejo.' });
+    if (userYear(memoryState, user) < 1) return res.status(403).json({ ok: false, error: 'El espejo solo revela visiones a alumnos matriculados.' });
+    const now = Date.now();
+    const last = Number(user.lastMirrorAt) || 0;
+    if (now - last < 60 * 60 * 1000) return res.status(429).json({ ok: false, error: 'El Espejo de Oesed solo puede consultarse una vez por hora.' });
+    user.lastMirrorAt = now;
+    const couple = (memoryState.officialCouples || []).find(c => c.members.map(Number).includes(Number(user.id)));
+    const lovedOnes = couple ? couple.members.filter(id => Number(id) !== Number(user.id)).map(id => (memoryState.users.find(x => Number(x.id) === Number(id)) || {}).username).filter(Boolean) : [];
+    const relations = memoryState.relations && typeof memoryState.relations === 'object' ? memoryState.relations : {};
+    const friends = Object.entries(relations)
+      .filter(([key, relation]) => key.split('_').map(Number).includes(Number(user.id)) && Number(relation.friendshipScore) >= 50)
+      .slice(0, 3)
+      .map(([key]) => Number(key.split('_').map(Number).find(id => id !== Number(user.id))))
+      .map(id => (memoryState.users.find(x => Number(x.id) === id) || {}).username)
+      .filter(Boolean);
+    const context = { house: user.house || 'sin casa', courage: Number(user.attrValentia) || 0, empathy: Number(user.attrEmpatia) || 0, wisdom: Number(user.attrSabiduria) || 0, partner: lovedOnes.join(', ') || 'sin pareja oficial', friends: friends.join(', ') || 'amistades por descubrir', achievements: [user.wand && 'ceremonia de varita', user.patronus && 'Patronus', user.animagus && 'forma Animaga', Number(user.points) >= 100 && 'logros para su casa'].filter(Boolean).join(', ') || 'primeros pasos en Hogwarts' };
+    let vision = '';
+    if (AI_KEY) {
+      try {
+        const response = await fetch(AI_URL, { method: 'POST', headers: { Authorization: `Bearer ${AI_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: AI_MODEL, temperature: 0.8, max_tokens: 100, messages: [{ role: 'system', content: 'Escribe exactamente dos frases breves en español, poéticas y cálidas, como una visión mágica del Espejo de Oesed. No inventes nombres; no uses markdown.' }, { role: 'user', content: JSON.stringify(context) }] }) });
+        if (response.ok) { const json = await response.json(); vision = String(json.choices?.[0]?.message?.content || '').trim(); }
+      } catch (_) { /* respaldo local */ }
+    }
+    if (!vision) vision = `En el Espejo de ${context.house}, tus logros (${context.achievements}) brillan mientras tu valentía, empatía y sabiduría —${context.courage}, ${context.empathy} y ${context.wisdom}— guían tu camino. A tu lado aparecen ${context.partner} y ${context.friends}, recordándote que tus vínculos también forman parte de lo que anhelas.`;
+    const sentences = vision.split(/(?<=[.!?])\s+/).filter(Boolean);
+    if (sentences.length < 2) sentences.push('En tu camino, la lealtad y la magia que cultivas serán más valiosas que cualquier reflejo.');
+    vision = sentences.slice(0, 2).join(' ').slice(0, 500);
+    await saveState(memoryState);
+    return res.json({ ok: true, vision, cooldownMs: 60 * 60 * 1000 });
+  } catch (err) {
+    console.error('Error del Espejo de Oesed:', err.message);
+    return res.status(500).json({ ok: false, error: 'El Espejo está empañado. Inténtalo más tarde.' });
+  }
+});
+
 // Patronus y Animago se generan con IA y se cachean por forma y género.
 app.post('/api/generate-spirit', limitImageGeneration, async (req, res) => {
   try {
@@ -437,6 +549,11 @@ app.post('/api/generate-spirit', limitImageGeneration, async (req, res) => {
     if (!state.spiritCache || typeof state.spiritCache !== 'object') state.spiritCache = {};
     const cacheKey = `${type}_${formId}_${gender}`;
     if (state.spiritCache[cacheKey]) {
+      const requestUser = Number(req.body && req.body.userId) && state.users.find(x => Number(x.id) === Number(req.body.userId) && !x.is_npc);
+      if (requestUser && type === 'patronus' && !requestUser.patronusImage) {
+        addPlayerMemory(requestUser, 'Invocaste tu primer retrato de Patronus.', 'patronus');
+        await saveState(state);
+      }
       return res.json({ ok: true, image: state.spiritCache[cacheKey], type, cached: true });
     }
 
@@ -448,6 +565,8 @@ app.post('/api/generate-spirit', limitImageGeneration, async (req, res) => {
     const base64Image = await generateImageWithAI(prompt);
     const image = await uploadImageToR2(base64Image, type === 'patronus' ? 'patronus' : 'animagus');
     state.spiritCache[cacheKey] = image;
+    const requestUser = Number(req.body && req.body.userId) && state.users.find(x => Number(x.id) === Number(req.body.userId) && !x.is_npc);
+    if (requestUser && type === 'patronus' && !requestUser.patronusImage) addPlayerMemory(requestUser, 'Invocaste tu primer retrato de Patronus.', 'patronus');
     await saveState(state);
     res.json({ ok: true, image, type, cached: false });
   } catch (err) {
@@ -2280,6 +2399,9 @@ function defaultDb() {
     ],
     period: 'application',
     schoolYear: 1,
+    weather: 'despejado',
+    weatherChangedAt: Date.now(),
+    triwizard: { open: false, entries: [], champions: {}, currentTrial: 0, challenge: null, bets: [], completed: false },
     clockMode: 'real',
     mockTime: null,
     mockDay: null,
@@ -2303,6 +2425,7 @@ function defaultDb() {
     ],
     matches: [],
     cooldowns: {},
+    cooldownsResetAt: {},
     missions: {},
     // Correo por lechuza entre jugadores: { id, from, to, message, gift, read, claimed, at }
     letters: [],
@@ -2727,27 +2850,45 @@ function mergeItemTrades(serverList, incomingList, users) {
   return sanitizeItemTrades({ users }, [...map.values()]);
 }
 
-/* ===== PARTE 4B: FUSIÓN DE PARTIDOS (cliente ↔ servidor) =====
-   El cliente gestiona los partidos de forma local (temporizadores, resolución
-   de rondas). El servidor protege las apuestas y la crónica ya resueltas para
-   que un autosave obsoleto no las borre. */
-function mergeMatches(serverList, incomingList) {
+/* ===== PARTE 4B: FUSIÓN AUTORITATIVA DE PARTIDOS =====
+   El cliente inicia partidos pendientes; rondas, puntuación y resultados pertenecen
+   al servidor, que además preserva apuestas liquidadas y crónicas canónicas. */
+function mergeMatches(serverList, incomingList, actorUid = 0, isAdmin = false, users = []) {
   const server = Array.isArray(serverList) ? serverList : [];
   const incoming = Array.isArray(incomingList) ? incomingList : [];
   const serverById = new Map(server.filter(m => m && m.id != null).map(m => [String(m.id), m]));
-  return incoming.map(m => {
-    if (!m || m.id == null) return m;
+  const merged = incoming.map(m => {
+    if (!m || m.id == null) return null;
     const sv = serverById.get(String(m.id));
-    if (!sv) return m;
+    if (!sv) return isAdmin && m.status === 'waiting' ? m : null;
+    if (sv.status === 'active' || sv.status === 'finished' || m.status === 'finished') return sv;
     const out = { ...m };
-    // Las apuestas ya liquidadas por el servidor nunca retroceden.
-    if (sv.betsSettled) { out.betsSettled = true; out.bets = sv.bets; }
-    // La crónica del servidor (con nombres reales) prevalece si el cliente no trae una.
-    if (sv.chronicle && (!m.chronicle || !Array.isArray(m.chronicle.lines) || !m.chronicle.lines.length)) {
-      out.chronicle = sv.chronicle;
+    if (sv.status === 'waiting' && m.status === 'active') {
+      const seen = new Set();
+      const players = (Array.isArray(m.players) ? m.players : []).filter(p => {
+        const user = (users || []).find(x => Number(x.id) === Number(p.uid));
+        if (!user || seen.has(Number(p.uid)) || user.house !== p.house || !!user.is_npc !== !!p.is_npc) return false;
+        if (user.is_npc && !user.quidditch_approved) return false;
+        if (!QUIDDITCH_ACTIONS[p.pos] || !QUIDDITCH_POSITIONS.includes(p.pos)) return false;
+        seen.add(Number(p.uid));
+        return true;
+      }).map(p => ({ ...p, action: p.is_npc ? (QUIDDITCH_ACTIONS[p.pos][0]) : null }));
+      const actorIsPlayer = players.some(p => Number(p.uid) === Number(actorUid));
+      if (!isAdmin && !actorIsPlayer) return sv;
+      if (!players.some(p => p.house === m.a) || !players.some(p => p.house === m.b)) return sv;
+      out.players = players;
+      out.sa = 0; out.sb = 0; out.round = 1; out.max = 30;
+      out.snitch = 8 + Math.floor(Math.random() * 20);
+      out.caught = null; out.winner = null; out.log = [];
+      out.status = 'active'; out.last = 0; out.resolving = false;
+      out.deadline = Date.now() + QUIDDITCH_ROUND_MS;
+      out.bets = sv.bets || []; out.betsSettled = false;
     }
+    if (sv.betsSettled) { out.betsSettled = true; out.bets = sv.bets; }
+    if (sv.chronicle && (!m.chronicle || !Array.isArray(m.chronicle.lines) || !m.chronicle.lines.length)) out.chronicle = sv.chronicle;
     return out;
-  }).concat(server.filter(m => m && m.id != null && !incoming.some(x => x && String(x.id) === String(m.id))));
+  }).filter(Boolean);
+  return merged.concat(server.filter(m => m && m.id != null && !incoming.some(x => x && String(x.id) === String(m.id))));
 }
 
 /* ===== PARTE 4B: LIQUIDACIÓN DE PARTIDOS =====
@@ -3231,6 +3372,10 @@ function mergeServerAuthority(serverUser, incomingUser) {
   out.examAttempts = Math.max(0, Number(serverUser.examAttempts) || 0, Number(incomingUser.examAttempts) || 0);
   out.defenseCount = Math.max(0, Number(serverUser.defenseCount) || 0, Number(incomingUser.defenseCount) || 0);
   out.defenseGraceUntil = Math.max(0, Number(serverUser.defenseGraceUntil) || 0);
+  out.memories = [...new Map([...(Array.isArray(serverUser.memories) ? serverUser.memories : []), ...(Array.isArray(incomingUser.memories) ? incomingUser.memories : [])].filter(m => m && typeof m.text === 'string').slice(-30).map(m => [String(m.id || m.text), m])).values()].slice(-15);
+  out.timeTurnerOwned = !!serverUser.timeTurnerOwned;
+  out.timeTurnerLastUsed = Math.max(0, Number(serverUser.timeTurnerLastUsed) || 0);
+  out.lastMirrorAt = Math.max(0, Number(serverUser.lastMirrorAt) || 0);
   // Fase 5: los contadores de los eventos sociales solo crecen. El servidor es
   // el único que los concede, así que un autosave obsoleto no puede reducirlos.
   ['ballDances', 'treasuresFound', 'pranksPlaced', 'raidsRepelled', 'cheersGiven'].forEach(f => {
@@ -3488,6 +3633,10 @@ function sanitizeOfficialCouples(state) {
 function sanitizeState(state) {
   if (!state || !Array.isArray(state.users)) return defaultDb();
   if (!state.schoolYear || state.schoolYear < 1 || state.schoolYear > 7) state.schoolYear = 1;
+  if (!WEATHER_OPTIONS.includes(state.weather)) state.weather = 'despejado';
+  state.weatherChangedAt = Math.max(0, Number(state.weatherChangedAt) || Date.now());
+  const oldTriwizard = state.triwizard && typeof state.triwizard === 'object' ? state.triwizard : {};
+  state.triwizard = { open: !!oldTriwizard.open, entries: Array.isArray(oldTriwizard.entries) ? oldTriwizard.entries.slice(-200) : [], champions: oldTriwizard.champions && typeof oldTriwizard.champions === 'object' ? oldTriwizard.champions : {}, currentTrial: Math.max(0, Math.min(4, Math.floor(Number(oldTriwizard.currentTrial) || 0))), challenge: oldTriwizard.challenge && typeof oldTriwizard.challenge === 'object' ? oldTriwizard.challenge : null, challenges: Array.isArray(oldTriwizard.challenges) ? oldTriwizard.challenges : [], bets: Array.isArray(oldTriwizard.bets) ? oldTriwizard.bets.slice(-500) : [], completed: !!oldTriwizard.completed, winnerHouse: oldTriwizard.winnerHouse || null };
 
   const legacyNames = ['carla r.', 'vicente d.', 'matilde s.', 'joaquín p.', 'antonia v.', 'benjamín l.'];
   state.users = state.users.filter(u => {
@@ -3554,6 +3703,10 @@ function sanitizeState(state) {
     if (!Array.isArray(u.badges)) { u.badges = []; }
     if (u.patronus !== null && !PATRONUS_IDS.includes(u.patronus)) u.patronus = null;
     if (typeof u.patronusImage !== 'string') u.patronusImage = null;
+    u.memories = Array.isArray(u.memories) ? u.memories.filter(m => m && typeof m.text === 'string').slice(-15) : [];
+    u.timeTurnerOwned = !!u.timeTurnerOwned;
+    u.timeTurnerLastUsed = Math.max(0, Number(u.timeTurnerLastUsed) || 0);
+    u.lastMirrorAt = Math.max(0, Number(u.lastMirrorAt) || 0);
     if (typeof u.animagusImage !== 'string') u.animagusImage = null;
     // Exploración: arrays de IDs (strings) y contadores acotados.
     const cleanIds = v => Array.isArray(v) ? [...new Set(v.map(String).filter(Boolean))].slice(0, 64) : [];
@@ -4535,6 +4688,51 @@ io.on('connection', async (socket) => {
       if (typeof ack === 'function') ack({ ok: true });
     });
 
+    socket.on('admin:announce', async (data, ack) => {
+      if (!socket.data.isAdmin) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
+      const message = String(data && data.message || '').replace(/[<>]/g, '').trim().slice(0, 400);
+      if (!message) return typeof ack === 'function' && ack({ ok: false, error: 'Escribe un anuncio.' });
+      io.emit('canon:event', { title: '🎬 Dirección de Rol', message });
+      if (typeof ack === 'function') ack({ ok: true });
+    });
+
+    socket.on('admin:npcSay', async (data, ack) => {
+      if (!socket.data.isAdmin) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
+      const name = String(data && data.name || '').trim().slice(0, 60);
+      const text = String(data && data.message || '').replace(/[<>]/g, '').trim().slice(0, 300);
+      const speaker = (memoryState.users || []).find(x => x.is_npc && x.username === name)
+        || (CANON_PROFESSOR_NAMES.includes(name) ? { name, house: CANON_PROFESSOR_HOUSES[name] || null } : null);
+      if (!speaker || !text) return typeof ack === 'function' && ack({ ok: false, error: 'Elige un NPC/profesor válido y escribe el diálogo.' });
+      const username = speaker.username || speaker.name;
+      memoryState.chat = Array.isArray(memoryState.chat) ? memoryState.chat : [];
+      memoryState.chat.push({ id: Date.now(), u: username, h: speaker.house || null, role: 'professor', ch: 'global', text, time: new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) });
+      memoryState.chat = memoryState.chat.slice(-60);
+      await saveState(memoryState);
+      io.emit('sync_db', { db: publicState(memoryState), reason: null });
+      if (typeof ack === 'function') ack({ ok: true });
+    });
+
+    socket.on('admin:setWeather', async (data, ack) => {
+      if (!socket.data.isAdmin) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
+      const weather = String(data && data.weather || '');
+      if (!WEATHER_OPTIONS.includes(weather)) return typeof ack === 'function' && ack({ ok: false, error: 'Clima desconocido.' });
+      memoryState.weather = weather;
+      memoryState.weatherChangedAt = Date.now();
+      await saveState(memoryState);
+      io.emit('sync_db', { db: publicState(memoryState), reason: null });
+      if (typeof ack === 'function') ack({ ok: true, weather });
+    });
+
+    socket.on('admin:giveTimeTurner', async (data, ack) => {
+      if (!socket.data.isAdmin) return typeof ack === 'function' && ack({ ok: false, error: 'Solo Admin.' });
+      const target = memoryState.users.find(x => Number(x.id) === Number(data && data.userId) && !x.is_npc);
+      if (!target) return typeof ack === 'function' && ack({ ok: false, error: 'Alumno no encontrado.' });
+      target.timeTurnerOwned = true;
+      await saveState(memoryState);
+      io.emit('sync_db', { db: publicState(memoryState), reason: null });
+      if (typeof ack === 'function') ack({ ok: true });
+    });
+
     // ⬅️ REGISTRO ATÓMICO DE NUEVOS JUGADORES (evita colisión de ID y carreras con sync_db)
     let registerSeq = 0;
     socket.on('user:register', async (payload, ack) => {
@@ -4680,12 +4878,29 @@ io.on('connection', async (socket) => {
           liveUsers
         );
 
-        // Partidos de Quidditch (Parte 4B): el cliente resuelve las rondas, pero
-        // las apuestas liquidadas y la crónica del servidor nunca se pierden.
+        // El cliente puede iniciar desde espera; el servidor controla toda ronda activa y su resultado.
         data.db.matches = mergeMatches(
           (memoryState && memoryState.matches) || [],
-          Array.isArray(data.db.matches) ? data.db.matches : []
+          Array.isArray(data.db.matches) ? data.db.matches : [],
+          Number(socket.data && socket.data.userId) || 0, !!socket.data.isAdmin, memoryState.users
         );
+
+        // El clima, torneo, recuerdos y enfriamientos del Giratiempo son estado autoritativo.
+        data.db.weather = memoryState.weather;
+        data.db.weatherChangedAt = memoryState.weatherChangedAt;
+        data.db.triwizard = memoryState.triwizard;
+        const serverCooldowns = memoryState.cooldowns || {};
+        const incomingCooldowns = data.db.cooldowns && typeof data.db.cooldowns === 'object' ? data.db.cooldowns : {};
+        const resetAt = memoryState.cooldownsResetAt || {};
+        const mergedCooldowns = { ...incomingCooldowns };
+        Object.keys(resetAt).forEach(uid => {
+          const cutoff = Number(resetAt[uid]) || 0;
+          const incoming = incomingCooldowns[uid] && typeof incomingCooldowns[uid] === 'object' ? incomingCooldowns[uid] : {};
+          const retained = Object.fromEntries(Object.entries(incoming).filter(([, at]) => Number(at) > cutoff));
+          mergedCooldowns[uid] = { ...(serverCooldowns[uid] || {}), ...retained };
+        });
+        data.db.cooldowns = mergedCooldowns;
+        data.db.cooldownsResetAt = resetAt;
 
         // Desafíos semanales, clausura y crónicas (Parte 4B): autoritativos del
         // servidor. Un autosave obsoleto no puede reiniciar el progreso semanal
@@ -4761,6 +4976,15 @@ io.on('connection', async (socket) => {
             const authoritative = serverUsers.find(current => Number(current.id) === Number(safe.id));
             if (authoritative) safe.pass = authoritative.pass || '';
             else delete safe.pass;
+            safe.memories = Array.isArray(authoritative && authoritative.memories) ? authoritative.memories.slice(-15) : [];
+            if (authoritative) {
+              if (!authoritative.wand && safe.wand) addPlayerMemory(safe, 'Completaste la ceremonia de tu varita en Ollivanders.', 'varita');
+              if (!authoritative.patronusImage && safe.patronusImage) addPlayerMemory(safe, 'Invocaste tu primer retrato de Patronus.', 'patronus');
+              if (!authoritative.animagus && safe.animagus) addPlayerMemory(safe, `Descubriste tu forma Animaga: ${String(safe.animagus).slice(0, 60)}.`, 'animago');
+              const prevExams = authoritative.exams || {}, nextExams = safe.exams || {};
+              Object.keys(nextExams).filter(k => !prevExams[k]).forEach(k => addPlayerMemory(safe, `Aprobaste el examen de ${String(k).slice(0, 60)}.`, 'examen'));
+            }
+            safe.timeTurnerOwned = !!(authoritative && authoritative.timeTurnerOwned);
             return safe;
           });
         const remaps = new Map();
@@ -5708,6 +5932,26 @@ io.on('connection', async (socket) => {
       }
     });
 
+    // El cliente propone una acción; servidor valida, resuelve y difunde la ronda.
+    socket.on('quidditch:act', async (data, ack) => {
+      const reply = r => { if (typeof ack === 'function') ack(r); };
+      try {
+        const u = profileUser(), matchId = String(data && data.matchId || ''), action = String(data && data.action || '');
+        const match = (memoryState.matches || []).find(m => String(m.id) === matchId);
+        if (!u || !match || match.status !== 'active') return reply({ ok: false, error: 'Partido no activo.' });
+        const player = (match.players || []).find(p => Number(p.uid) === Number(u.id));
+        if (!player) return reply({ ok: false, error: 'No estás en este partido.' });
+        if (!(QUIDDITCH_ACTIONS[player.pos] || []).includes(action)) return reply({ ok: false, error: 'Acción no válida para tu posición.' });
+        if (player.action) return reply({ ok: false, error: 'Ya enviaste tu acción para esta ronda.' });
+        if (Number(match.deadline) && Date.now() > Number(match.deadline)) return reply({ ok: false, error: 'La ronda ya terminó.' });
+        player.action = action;
+        await resolveQuidditchIfReady(memoryState, match);
+        await saveState(memoryState);
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
+        reply({ ok: true });
+      } catch (err) { console.error('Error en acción de Quidditch:', err.message); reply({ ok: false, error: 'No se pudo registrar la acción.' }); }
+    });
+
     /* ===== PARTE 4B: DESAFÍOS SEMANALES POR CASA (Tanda 7.4) =====
        El servidor es la fuente de verdad. Cada jugador puede reclamar la
        recompensa de su casa una vez por semana si se cumplen los objetivos. */
@@ -5732,6 +5976,77 @@ io.on('connection', async (socket) => {
       } catch (err) {
         console.error('Error reclamando el desafío semanal:', err.message);
       }
+    });
+
+    // Torneo de los Tres Magos: el servidor solo opera el torneo en Año 4.
+    const triState = () => {
+      memoryState.triwizard = memoryState.triwizard || { open: false, entries: [], champions: {}, currentTrial: 0, challenge: null, challenges: [], bets: [], completed: false };
+      const t = memoryState.triwizard;
+      t.entries = Array.isArray(t.entries) ? t.entries : []; t.champions = t.champions && typeof t.champions === 'object' ? t.champions : {}; t.bets = Array.isArray(t.bets) ? t.bets : [];
+      return t;
+    };
+    socket.on('triwizard:start', async (data, ack) => {
+      const reply = r => { if (typeof ack === 'function') ack(r); };
+      if (!socket.data.isAdmin) return reply({ ok: false, error: 'Solo Admin puede abrir el Cáliz.' });
+      if (Number(memoryState.schoolYear) !== 4) return reply({ ok: false, error: 'El Torneo solo se celebra en el Año 4.' });
+      memoryState.triwizard = { open: true, entries: [], champions: {}, currentTrial: 0, challenge: null, bets: [], completed: false };
+      await saveState(memoryState); io.emit('sync_db', { db: publicState(memoryState), reason: null }); reply({ ok: true });
+    });
+    socket.on('triwizard:enter', async (data, ack) => {
+      const reply = r => { if (typeof ack === 'function') ack(r); };
+      const u = profileUser(), t = triState();
+      if (Number(memoryState.schoolYear) !== 4 || !t.open) return reply({ ok: false, error: 'El Cáliz no está abierto.' });
+      if (!u || userYear(memoryState, u) < 4) return reply({ ok: false, error: 'Solo alumnos de 4.º curso o superior pueden postularse.' });
+      if (t.entries.some(e => Number(e.uid) === Number(u.id))) return reply({ ok: false, error: 'Ya estás inscrito en el Cáliz.' });
+      t.entries.push({ uid: u.id, name: u.username, house: u.house || null, at: Date.now() });
+      await saveState(memoryState); io.emit('sync_db', { db: publicState(memoryState), reason: null }); reply({ ok: true });
+    });
+    socket.on('triwizard:draw', async (data, ack) => {
+      const reply = r => { if (typeof ack === 'function') ack(r); };
+      if (!socket.data.isAdmin) return reply({ ok: false, error: 'Solo Admin puede elegir campeones.' });
+      if (Number(memoryState.schoolYear) !== 4) return reply({ ok: false, error: 'El Torneo solo se celebra en el Año 4.' });
+      const t = triState(); if (!t.open) return reply({ ok: false, error: 'Abre primero las inscripciones.' });
+      t.champions = {};
+      ['gryffindor','ravenclaw','slytherin','hufflepuff'].forEach(h => {
+        const eligible = t.entries.filter(e => e.house === h && memoryState.users.some(u => Number(u.id) === Number(e.uid) && userYear(memoryState, u) >= 4));
+        if (eligible.length) t.champions[h] = { ...eligible[Math.floor(Math.random() * eligible.length)], trial: 1, cheers: 0 };
+      });
+      if (!Object.keys(t.champions).length) return reply({ ok: false, error: 'No hay postulantes elegibles.' });
+      t.open = false; t.currentTrial = 1; t.challenges = TRI_WIZARD_TRIALS.map(({ name, prompt, choices }) => ({ name, prompt, choices })); t.challenge = null; t.completed = false; t.winnerHouse = null;
+      await saveState(memoryState); io.emit('sync_db', { db: publicState(memoryState), reason: null }); reply({ ok: true });
+    });
+    socket.on('triwizard:solve', async (data, ack) => {
+      const reply = r => { if (typeof ack === 'function') ack(r); };
+      const u = profileUser(), t = triState();
+      if (Number(memoryState.schoolYear) !== 4) return reply({ ok: false, error: 'El Torneo solo se celebra en el Año 4.' });
+      if (!u || t.open || t.completed) return reply({ ok: false, error: 'No hay una prueba activa.' });
+      const champion = Object.values(t.champions).find(c => Number(c.uid) === Number(u.id));
+      if (!champion) return reply({ ok: false, error: 'Solo los campeones pueden resolver la prueba.' });
+      const trialNo = Math.max(1, Number(champion.trial) || 1);
+      const trial = TRI_WIZARD_TRIALS[trialNo - 1];
+      if (!trial || String(data && data.answer || '').toLowerCase() !== trial.answer) return reply({ ok: false, error: 'Prueba fallida; inténtalo de nuevo.' });
+      u.points = (Number(u.points) || 0) + 25;
+      const house = (Array.isArray(memoryState.houses) ? memoryState.houses : []).find(h => h.id === u.house); if (house) house.points += 25;
+      addPlayerMemory(u, `Superaste la prueba del ${trial.name} en el Torneo de los Tres Magos.`, 'triwizard');
+      champion.trial = trialNo + 1;
+      t.currentTrial = Math.max(Number(t.currentTrial) || 1, champion.trial);
+      if (champion.trial > TRI_WIZARD_TRIALS.length) {
+        t.completed = true; t.winnerHouse = champion.house || null;
+        (t.bets || []).filter(b => b.house === t.winnerHouse).forEach(b => { const bettor = memoryState.users.find(x => Number(x.id) === Number(b.uid)); if (bettor) bettor.galeones = (Number(bettor.galeones) || 0) + Math.floor(Number(b.amount) * 3); });
+      }
+      await saveState(memoryState); io.emit('sync_db', { db: publicState(memoryState), reason: null }); reply({ ok: true, completed: t.completed });
+    });
+    socket.on('triwizard:cheer', async (data, ack) => {
+      const reply = r => { if (typeof ack === 'function') ack(r); };
+      const u = profileUser(), t = triState(), house = String(data && data.house || '');
+      if (Number(memoryState.schoolYear) !== 4) return reply({ ok: false, error: 'El Torneo solo se celebra en el Año 4.' });
+      if (!u || !t.champions[house]) return reply({ ok: false, error: 'Ese campeón no está en el torneo.' });
+      const amount = Math.max(0, Math.min(50, Math.floor(Number(data && data.amount) || 0)));
+      if (amount && (Number(u.galeones) || 0) < amount) return reply({ ok: false, error: 'No tienes suficientes Galeones.' });
+      if (t.completed) return reply({ ok: false, error: 'El Torneo ya terminó.' });
+      if (amount) { u.galeones -= amount; t.bets.push({ uid: u.id, house, amount, at: Date.now() }); t.champions[house].hearts = (Number(t.champions[house].hearts) || 0) + 1; }
+      t.champions[house].cheers = (Number(t.champions[house].cheers) || 0) + 1;
+      await saveState(memoryState); io.emit('sync_db', { db: publicState(memoryState), reason: null }); reply({ ok: true });
     });
 
     /* ===== PARTE 4B: CERRAR EL CURSO / CLAUSURA (Tanda 7.5) =====
@@ -6453,6 +6768,30 @@ io.on('connection', async (socket) => {
       };
     };
 
+    socket.on('item:timeTurner', async (data, ack) => {
+      const reply = result => { if (typeof ack === 'function') ack(result); };
+      try {
+        const u = profileUser();
+        if (!u) return reply({ ok: false, error: 'Inicia sesión primero.' });
+        if (userYear(memoryState, u) < 3) return reply({ ok: false, error: 'El Giratiempo solo puede usarse desde 3.º curso.' });
+        if (!u.timeTurnerOwned) return reply({ ok: false, error: 'Aún no has obtenido un Giratiempo.' });
+        const now = Date.now(), day = 24 * 60 * 60 * 1000;
+        if (now - (Number(u.timeTurnerLastUsed) || 0) < day) return reply({ ok: false, error: 'El Giratiempo solo puede usarse una vez por día real.' });
+        memoryState.cooldowns = memoryState.cooldowns || {};
+        const playerCooldowns = memoryState.cooldowns[u.id] && typeof memoryState.cooldowns[u.id] === 'object' ? memoryState.cooldowns[u.id] : {};
+        CLASS_COOLDOWN_KEYS.forEach(key => { delete playerCooldowns[key]; });
+        memoryState.cooldowns[u.id] = playerCooldowns;
+        memoryState.cooldownsResetAt = memoryState.cooldownsResetAt || {};
+        memoryState.cooldownsResetAt[u.id] = now;
+        u.timeTurnerOwned = true;
+        u.timeTurnerLastUsed = now;
+        addPlayerMemory(u, 'Usaste el Giratiempo para recuperar el tiempo de estudio.', 'giratiempo');
+        await saveState(memoryState);
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
+        reply({ ok: true });
+      } catch (err) { console.error('Error usando el Giratiempo:', err.message); reply({ ok: false, error: 'No se pudo usar el Giratiempo.' }); }
+    });
+
     // Ceremonia de la varita: el núcleo se deriva de las respuestas en el servidor.
     socket.on('wand:choose', async (data) => {
       try {
@@ -6480,6 +6819,7 @@ io.on('connection', async (socket) => {
         const wand = { core, wood, length, chosenAt: Date.now() };
         if (u.wand) u.wandRedos = (Number(u.wandRedos) || 0) + 1;
         u.wand = wand;
+        addPlayerMemory(u, 'Completaste la ceremonia de tu varita en Ollivanders.', 'varita');
         const newly = syncTitleUnlocks(u);
         await saveState(memoryState);
         io.emit('sync_db', { db: publicState(memoryState), reason: null });
@@ -6944,6 +7284,33 @@ io.on('connection', async (socket) => {
   }
 });
 
+let weatherRotationBusy = false;
+if (require.main === module) setInterval(async () => {
+  if (weatherRotationBusy || !memoryState) return;
+  const current = WEATHER_OPTIONS.includes(memoryState.weather) ? memoryState.weather : WEATHER_OPTIONS[0];
+  if (Date.now() - (Number(memoryState.weatherChangedAt) || 0) < 30 * 60 * 1000) return;
+  weatherRotationBusy = true;
+  try {
+    memoryState.weather = WEATHER_OPTIONS[(WEATHER_OPTIONS.indexOf(current) + 1) % WEATHER_OPTIONS.length];
+    memoryState.weatherChangedAt = Date.now();
+    await saveState(memoryState);
+    io.emit('sync_db', { db: publicState(memoryState), reason: null });
+  } catch (err) { console.error('Error rotando el clima:', err.message); }
+  finally { weatherRotationBusy = false; }
+}, 60 * 1000);
+
+if (require.main === module) setInterval(async () => {
+  try {
+    const active = (memoryState.matches || []).filter(m => m.status === 'active' && !m.resolving);
+    for (const match of active) {
+      if (await resolveQuidditchIfReady(memoryState, match, Date.now() >= Number(match.deadline || 0))) {
+        await saveState(memoryState);
+        io.emit('sync_db', { db: publicState(memoryState), reason: null });
+      }
+    }
+  } catch (err) { console.error('Error en temporizador de Quidditch:', err.message); }
+}, 500);
+
 let botTickCounter = 0;
 
 // Fase 5: ciclo periódico de la incursión de Dementores. Aplica la degradación
@@ -7134,6 +7501,8 @@ module.exports = {
   publicUser,
   publicState,
   credentialsMatch,
+  addPlayerMemory,
+  WEATHER_OPTIONS,
   hashCredential,
   timingSafeTextEqual,
   getMemoryState: () => memoryState,

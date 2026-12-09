@@ -44,12 +44,32 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
     socket.once('init_db', state => { clearTimeout(timeout); resolve(state); });
     socket.once('connect_error', reject);
   });
+  const manifestResponse = await fetch(`http://127.0.0.1:${address.port}/manifest.json`);
+  assert.equal(manifestResponse.status, 200);
+  assert.equal((await manifestResponse.json()).display, 'standalone');
   const patronusResponse = await fetch(`http://127.0.0.1:${address.port}/api/generate-spirit`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ type: 'patronus', formId: 'ciervo', formName: 'Ciervo de Plata', gender: 'f' })
   });
   assert.equal(patronusResponse.status, 500, 'a cache miss needs configured AI and R2, not local assets');
   assert.match((await patronusResponse.json()).error, /generación de imágenes no está configurada/);
+  const unauthorizedMirror = await fetch(`http://127.0.0.1:${address.port}/api/mirror-of-erised`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ userId: 987654321 })
+  });
+  assert.equal(unauthorizedMirror.status, 401, 'mirror vision requires the existing account credential');
+  const mirrorResponse = await fetch(`http://127.0.0.1:${address.port}/api/mirror-of-erised`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ userId: 987654321, credential: 'test-verifier' })
+  });
+  assert.equal(mirrorResponse.status, 200, 'the local vision fallback works without Groq');
+  const mirrorData = await mirrorResponse.json();
+  assert.equal(mirrorData.vision.split(/(?<=[.!?])\s+/).length, 2);
+  const mirrorCooldown = await fetch(`http://127.0.0.1:${address.port}/api/mirror-of-erised`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ userId: 987654321, credential: 'test-verifier' })
+  });
+  assert.equal(mirrorCooldown.status, 429, 'the one-hour mirror cooldown is enforced server-side');
   const state = getMemoryState();
   state.spiritCache = {
     patronus_ciervo_f: 'https://images.example.test/patronus-ciervo.jpg',
@@ -85,11 +105,12 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
 
   const stateBefore = getMemoryState().users.find(user => user.id === 987654321).points;
   const malicious = { ...initial, users: initial.users.map(user =>
-    user.id === 987654321 ? { ...user, points: 999999 } : user
+    user.id === 987654321 ? { ...user, points: 999999, timeTurnerOwned: true } : user
   ) };
   socket.emit('sync_db', { db: malicious });
   await new Promise(resolve => setTimeout(resolve, 80));
   assert.equal(getMemoryState().users.find(user => user.id === 987654321).points, stateBefore);
+  assert.equal(getMemoryState().users.find(user => user.id === 987654321).timeTurnerOwned, false, 'clients cannot forge Giratiempo ownership');
 
   const accepted = await emitAck(socket, 'identify', {
     userId: 987654321,
@@ -136,6 +157,15 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
   assert.equal(badAdmin.ok, false);
   const adminAuth = await emitAck(socket, 'admin:auth', { password: 'test-admin-secret' });
   assert.equal(adminAuth.ok, true);
+  const announcement = await emitAck(socket, 'admin:announce', { message: 'Las velas del Gran Comedor se tiñen de azul.' });
+  assert.equal(announcement.ok, true);
+  const npcSpeaker = getMemoryState().users.find(user => user.is_npc);
+  const npcSay = await emitAck(socket, 'admin:npcSay', { name: npcSpeaker.username, message: 'La biblioteca cierra al anochecer.' });
+  assert.equal(npcSay.ok, true);
+  assert.equal(getMemoryState().chat.at(-1).u, npcSpeaker.username);
+  const weatherSet = await emitAck(socket, 'admin:setWeather', { weather: 'luna_llena' });
+  assert.equal(weatherSet.ok, true);
+  assert.equal(getMemoryState().weather, 'luna_llena');
 
   socket.emit('event:ball', { action: 'start' });
   await new Promise(resolve => setTimeout(resolve, 100));
@@ -160,11 +190,59 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
   await new Promise(resolve => setTimeout(resolve, 100));
   assert.equal(getMemoryState().users.find(user => user.id === 987654321).points, adminBefore + 25);
 
+  getMemoryState().schoolYear = 4;
+  const tournamentOpened = await emitAck(socket, 'triwizard:start', {});
+  assert.equal(tournamentOpened.ok, true);
+  const tournamentLogin = await emitAck(socket, 'identify', { userId: 987654321, credential: 'test-verifier' });
+  assert.equal(tournamentLogin.ok, true);
+  const enteredCup = await emitAck(socket, 'triwizard:enter', {});
+  assert.equal(enteredCup.ok, true, 'fourth-year student can enter the Goblet');
+  const drawnChampions = await emitAck(socket, 'triwizard:draw', {});
+  assert.equal(drawnChampions.ok, true);
+  assert.equal(Object.hasOwn(getMemoryState().triwizard.challenges[0], 'answer'), false, 'correct answers stay server-side');
+  for (const answer of ['protego', 'branquialgas', 'lumos']) {
+    const solved = await emitAck(socket, 'triwizard:solve', { answer });
+    assert.equal(solved.ok, true);
+  }
+  assert.equal(getMemoryState().triwizard.completed, true);
+
+  const timeTurnerUser = getMemoryState().users.find(user => user.id === 987654321);
+  timeTurnerUser.timeTurnerOwned = true;
+  getMemoryState().cooldowns[timeTurnerUser.id] = { defensa: Date.now(), gossip: Date.now() };
+  const timeTurner = await emitAck(socket, 'item:timeTurner', {});
+  assert.equal(timeTurner.ok, true);
+  assert.deepEqual(getMemoryState().cooldowns[timeTurnerUser.id], { gossip: getMemoryState().cooldowns[timeTurnerUser.id].gossip }, 'class cooldowns reset without erasing unrelated cooldowns');
+  const timeTurnerAgain = await emitAck(socket, 'item:timeTurner', {});
+  assert.equal(timeTurnerAgain.ok, false, 'Giratiempo is limited to once per real day');
+  const trustedPointsAfterEvents = getMemoryState().users.find(user => user.id === 987654321).points;
+
   const adminLogout = await emitAck(socket, 'admin:logout', {});
   assert.equal(adminLogout.ok, true);
+  const disconnectedAfterAdmin = await emitAck(socket, 'identify', { userId: 0 });
+  assert.equal(disconnectedAfterAdmin.ok, true);
   const afterLogout = publicState(getMemoryState());
   afterLogout.users.find(user => user.id === 987654321).points = adminBefore + 50;
   socket.emit('sync_db', { db: afterLogout });
   await new Promise(resolve => setTimeout(resolve, 80));
-  assert.equal(getMemoryState().users.find(user => user.id === 987654321).points, adminBefore + 25);
+  assert.equal(getMemoryState().users.find(user => user.id === 987654321).points, trustedPointsAfterEvents);
+
+  const identifiedAgain = await emitAck(socket, 'identify', { userId: 987654321, credential: 'test-verifier' });
+  assert.equal(identifiedAgain.ok, true);
+  const stateForMatch = getMemoryState();
+  const quidditchPartner = stateForMatch.users.find(user => user.username === 'SocketNew');
+  quidditchPartner.house = 'ravenclaw';
+  stateForMatch.matches.push({
+    id: 'authoritative-round-test', a: 'gryffindor', b: 'ravenclaw', type: 'amistoso',
+    sa: 0, sb: 0, round: 1, max: 10, status: 'active', snitch: 20, caught: null,
+    winner: null, log: [], last: 0, deadline: Date.now() + 10000, resolving: false,
+    players: [
+      { uid: 987654321, username: 'SocketTest', house: 'gryffindor', pos: 'Cazador', action: null, is_npc: false },
+      { uid: quidditchPartner.id, username: quidditchPartner.username, house: 'ravenclaw', pos: 'Cazador', action: 'attack', is_npc: false }
+    ], bets: [], betsSettled: false
+  });
+  const roundAction = await emitAck(socket, 'quidditch:act', { matchId: 'authoritative-round-test', action: 'attack' });
+  assert.equal(roundAction.ok, true);
+  const resolvedMatch = getMemoryState().matches.find(match => match.id === 'authoritative-round-test');
+  assert.equal(resolvedMatch.round, 2, 'the server advances the round after validating both actions');
+  assert.ok(resolvedMatch.sa + resolvedMatch.sb <= 20, 'the client cannot submit a forged round score');
 });

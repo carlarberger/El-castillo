@@ -45,7 +45,25 @@ test('spirit generation is independent of the local Patronus asset catalog', () 
   assert.doesNotMatch(clientSource, /patronusAssetUrl|assets\/patronus\//);
   assert.match(serverSource, /state\.spiritCache\[cacheKey\]/);
   assert.match(serverSource, /type === 'patronus' \? 'patronus' : 'animagus'/);
-  assert.match(clientSource, /body:JSON\.stringify\(\{type,formId:form\.id,formName:form\.name,gender:normGender\(u\.gender\)\}\)/);
+  assert.match(clientSource, /body:JSON\.stringify\(\{type,formId:form\.id,formName:form\.name,gender:normGender\(u\.gender\),userId:u\.id\}\)/);
+});
+
+test('canon mechanics have strict year guards and PWA metadata is wired', () => {
+  const clientSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const serverSource = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+  assert.equal(manifest.name, 'El Castillo');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.theme_color, '#0b0a1f');
+  assert.ok(manifest.icons.some(icon => icon.src === 'app-icon.svg' && icon.sizes === 'any'));
+  assert.match(clientSource, /profileYear>=1/);
+  assert.match(clientSource, /profileYear>=4/);
+  assert.match(clientSource, /profileYear>=3&&u\.timeTurnerOwned/);
+  assert.match(clientSource, /if\(Number\(db\.schoolYear\)===4\)/);
+  assert.match(serverSource, /Date\.now\(\) - \(Number\(memoryState\.weatherChangedAt\)/);
+  assert.match(serverSource, /socket\.on\('item:timeTurner'/);
+  assert.match(serverSource, /socket\.on\('triwizard:solve'/);
+  assert.doesNotMatch(clientSource, /API\.resolve\(m\.id\)/, 'client no longer resolves Quidditch rounds');
 });
 
 test('admin password comparison handles both matching and mismatching values', () => {
