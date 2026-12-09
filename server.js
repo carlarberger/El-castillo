@@ -4477,7 +4477,9 @@ function emitPresence() {
 
 io.on('connection', async (socket) => {
   try {
-    const currentState = await loadState();
+    let currentState = memoryState;
+    try { currentState = await loadState(); }
+    catch (err) { console.error('⚠️ loadState falló, usando memoryState:', err.message); }
     socket.emit('init_db', publicState(currentState));
     // Catálogos de la Tanda 2 (páginas, aritmancia, pasadizos, constelaciones,
     // cofres): el servidor es la fuente de verdad de sus definiciones.
