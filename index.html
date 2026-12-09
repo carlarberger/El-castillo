@@ -1114,7 +1114,6 @@ const PATRONUS_FORMS=[
 ];
 const patronusIcon=id=>PATRONUS_ICONS[id]||'✨';
 const patronusForm=id=>PATRONUS_FORMS.find(p=>p.id===id)||null;
-const patronusAssetUrl=id=>PATRONUS_ICONS[id]?`${BACKEND_URL}/assets/patronus/${id}.svg`:'';
 // Hechizo avanzado que se domina al superar Defensa y revela el Patronus.
 const EXPECTO_PATRONUM={id:'expecto_patronum',name:'Expecto Patronum',subject:'Defensa contra las Artes Oscuras',icon:'☀️',desc:'Invoca un guardián de plata con forma de animal que repele a los dementores.'};
 const hasExpectoPatronum=u=>hasSpell(u,EXPECTO_PATRONUM);
@@ -1132,7 +1131,7 @@ function unlockExpectoPatronum(u){
   if(first){const f=patronusForm(u.patronus);toast(`¡Has dominado Expecto Patronum! Tu Patronus es ${f.icon} ${f.name}`);}
   return first;
 }
-// Patronus usa un catálogo SVG estático; solo los retratos de Animago usan IA.
+// Patronus y Animago usan retratos generados por IA y cacheados en el servidor.
 const SPIRIT_CFG={
   patronus:{
     spell:'Expecto Patronum', overlay:'patronus-modal',
@@ -1176,7 +1175,7 @@ function spiritStageHTML(type,form,imgUrl,loading,error){
       <button class="btn sm" data-do="closeModal" type="button" style="margin-top:6px">🌑 Volver a la oscuridad</button>
     </div>`;
 }
-// Invoca el espíritu a pantalla completa: Patronus del catálogo local, Animago generado por IA.
+// Invoca el espíritu a pantalla completa y usa la caché global antes de generar con IA.
 async function invokeSpirit(type){
   const cfg=SPIRIT_CFG[type];
   const u=me(); must(u&&u.house,'Inicia sesión con tu personaje primero');
@@ -1184,12 +1183,6 @@ async function invokeSpirit(type){
   const field=spiritImageField(type);
   const render=(imgUrl,loading,error)=>openModal(spiritStageHTML(type,form,imgUrl,loading,error),false,null,cfg.overlay);
   fanfare();
-  if(type==='patronus'){
-    const catalogImage=patronusAssetUrl(form.id);
-    if(u[field]!==catalogImage){u[field]=catalogImage;commit('Patronus del catálogo público');}
-    render(catalogImage,false,null);
-    return;
-  }
   if(u[field]){ render(u[field],false,null); return; }
   // Si el retrato ya está en la caché global del servidor, la respuesta llega al
   // instante: solo mostramos el estado "Generando…" si la espera se alarga.
@@ -1204,7 +1197,7 @@ async function invokeSpirit(type){
     clearTimeout(loadTimer);
     if(!data||!data.image) throw new Error((data&&data.error)||'No se pudo invocar el espíritu.');
     u[field]=data.image;
-    commit('Animago IA generado');
+    commit(type==='patronus'?'Patronus IA generado':'Animago IA generado');
     render(data.image,false,null);
     toast(cfg.done);
   }catch(err){
@@ -1214,10 +1207,10 @@ async function invokeSpirit(type){
 }
 function summonPatronus(){ return invokeSpirit('patronus'); }
 function summonAnimagus(){ return invokeSpirit('animagus'); }
-// Miniaturas de los retratos de Patronus y Animago en el perfil.
+// Miniaturas de retratos generados (solo aparecen si ya están guardados).
 function spiritThumbsHTML(u){
   const items=[
-    {img:u.patronus?patronusAssetUrl(u.patronus):u.patronusImage,icon:u.patronus?patronusIcon(u.patronus):'✨',label:u.patronus?((patronusForm(u.patronus)||{}).name||'Patronus'):'Patronus',do:'summonPatronus',color:'#60a5fa'},
+    {img:u.patronusImage,icon:u.patronus?patronusIcon(u.patronus):'✨',label:u.patronus?((patronusForm(u.patronus)||{}).name||'Patronus'):'Patronus',do:'summonPatronus',color:'#60a5fa'},
     {img:u.animagusImage,icon:u.animagus?(ANIMAGUS_FORMS.find(a=>a.id===u.animagus)||{}).icon||'✨':'✨',label:u.animagus?((ANIMAGUS_FORMS.find(a=>a.id===u.animagus)||{}).name||'Animago'):'Animago',do:'summonAnimagus',color:'#fbbf24'}
   ].filter(it=>it.img);
   if(!items.length) return '';
@@ -5592,7 +5585,6 @@ function startDetentionMinigame(profName){
 function cromoImageUrl(val){
   if(!val) return '';
   const t=String(val);
-  if(t.startsWith('/assets/patronus/')) return new URL(t,BACKEND_URL||window.location.origin).toString();
   if(t.startsWith('http://')||t.startsWith('https://')||t.startsWith('data:')) return t;
   let mime='image/png';
   if(t.startsWith('/9j/')) mime='image/jpeg';

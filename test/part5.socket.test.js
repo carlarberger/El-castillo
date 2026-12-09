@@ -48,19 +48,27 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ type: 'patronus', formId: 'ciervo', formName: 'Ciervo de Plata', gender: 'f' })
   });
-  assert.equal(patronusResponse.status, 200);
-  const patronusData = await patronusResponse.json();
-  assert.equal(patronusData.catalog, true);
-  assert.equal(patronusData.image, '/assets/patronus/ciervo.svg');
-  const assetResponse = await fetch(`http://127.0.0.1:${address.port}${patronusData.image}`);
-  assert.equal(assetResponse.status, 200);
-  assert.match(assetResponse.headers.get('content-type'), /image\/svg\+xml/);
-  assert.match(await assetResponse.text(), /Ciervo de plata/);
-  const unknownPatronus = await fetch(`http://127.0.0.1:${address.port}/api/generate-spirit`, {
+  assert.equal(patronusResponse.status, 500, 'a cache miss needs configured AI and R2, not local assets');
+  assert.match((await patronusResponse.json()).error, /generación de imágenes no está configurada/);
+  const state = getMemoryState();
+  state.spiritCache = {
+    patronus_ciervo_f: 'https://images.example.test/patronus-ciervo.jpg',
+    animagus_zorro_m: 'https://images.example.test/animagus-zorro.jpg'
+  };
+  const cachedPatronus = await fetch(`http://127.0.0.1:${address.port}/api/generate-spirit`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ type: 'patronus', formId: 'dragon', formName: 'Dragón' })
+    body: JSON.stringify({ type: 'patronus', formId: 'ciervo', formName: 'Ciervo de Plata', gender: 'f' })
   });
-  assert.equal(unknownPatronus.status, 404, 'unknown Patronus forms must not fall back to AI');
+  assert.deepEqual(await cachedPatronus.json(), {
+    ok: true, image: 'https://images.example.test/patronus-ciervo.jpg', type: 'patronus', cached: true
+  });
+  const cachedAnimagus = await fetch(`http://127.0.0.1:${address.port}/api/generate-spirit`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'animagus', formId: 'zorro', formName: 'Zorro', gender: 'm' })
+  });
+  assert.deepEqual(await cachedAnimagus.json(), {
+    ok: true, image: 'https://images.example.test/animagus-zorro.jpg', type: 'animagus', cached: true
+  });
 
   const publicPlayer = initial.users.find(user => user.id === 987654321);
   assert.ok(publicPlayer);
@@ -88,6 +96,9 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
     credential: 'test-verifier'
   });
   assert.equal(accepted.ok, true);
+  socket.emit('event:ball', { action: 'start' });
+  await new Promise(resolve => setTimeout(resolve, 80));
+  assert.equal(getMemoryState().ball.active, false, 'a normal character cannot start the ball');
 
   const withForgedCredential = { ...initial, users: initial.users.map(user =>
     user.id === 987654321 ? { ...user, points: 8, pass: 'attacker-controlled' } : user
@@ -125,6 +136,24 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
   assert.equal(badAdmin.ok, false);
   const adminAuth = await emitAck(socket, 'admin:auth', { password: 'test-admin-secret' });
   assert.equal(adminAuth.ok, true);
+
+  socket.emit('event:ball', { action: 'start' });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(getMemoryState().ball.active, true, 'socket Admin can start the ball without an active character');
+  assert.equal(getMemoryState().ball.startedBy, null);
+  assert.equal(getMemoryState().ball.startedByName, 'Dirección de Hogwarts');
+  socket.emit('event:ball', { action: 'stop' });
+  await new Promise(resolve => setTimeout(resolve, 80));
+  socket.emit('treasure:start', {});
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(getMemoryState().treasureHunt.active, true, 'socket Admin can start the treasure event');
+  socket.emit('raid:start', {});
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(getMemoryState().dementorRaid.active, true, 'socket Admin can start a raid');
+  socket.emit('quidditch:ceremony');
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.ok(getMemoryState().closure, 'socket Admin can close the Quidditch season');
+
   const authorizedAdminState = publicState(getMemoryState());
   authorizedAdminState.users.find(user => user.id === 987654321).points = adminBefore + 25;
   socket.emit('sync_db', { db: authorizedAdminState });

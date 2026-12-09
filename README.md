@@ -37,6 +37,6 @@ Por defecto, el frontend usa el mismo origen en `localhost` y el endpoint alojad
 
 `npm test` ejecuta pruebas unitarias y de integración de Socket.IO con una base temporal bajo el directorio del sistema; no utiliza ni modifica `db.json` del proyecto. Los subcomandos `npm run test:5unit` y `npm run test:5socket` permiten ejecutar cada conjunto por separado.
 
-## Catálogo de Patronus
+## Retratos de Patronus y Animago
 
-Las formas oficiales usan ilustraciones SVG locales en `assets/patronus/`; la API no invoca IA para Patronus. El catálogo `manifest.json` registra rutas, atribución y licencia CC BY 4.0. Los retratos de Animago siguen usando generación IA y su caché global. Para añadir formas, incorpora el SVG y actualiza el manifiesto, `PATRONUS_FORMS` en `index.html` y la lista de validación del servidor.
+Los retratos de Patronus y Animago se generan con IA bajo demanda, se suben a R2 y se reutilizan desde `spiritCache` (clave por tipo, forma y género). Configura Cloudflare AI y R2 para habilitar la primera generación; sin esas claves, el juego conserva sus respaldos visuales y muestra el error de generación.

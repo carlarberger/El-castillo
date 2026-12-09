@@ -11,7 +11,6 @@ const { promisify } = require('util');
 const scrypt = promisify(crypto.scrypt);
 const { MongoClient, ServerApiVersion } = require('mongodb');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
-const PATRONUS_IMAGE_CATALOG = require('./assets/patronus/manifest.json');
 
 /* ===== IA GENERATIVA DE NPCs (GROQ) ===== */
 const AI_KEY = process.env.GROQ_API_KEY || '';
@@ -422,8 +421,7 @@ app.post('/api/generate-cromo', limitImageGeneration, async (req, res) => {
   }
 });
 
-// Patronus: se sirve desde el catálogo estático local. Animago usa IA y se cachea
-// por forma y género en db.spiritCache para no repetir generaciones.
+// Patronus y Animago se generan con IA y se cachean por forma y género.
 app.post('/api/generate-spirit', limitImageGeneration, async (req, res) => {
   try {
     const type = String((req.body && req.body.type) || '').trim().toLowerCase();
@@ -435,19 +433,6 @@ app.post('/api/generate-spirit', limitImageGeneration, async (req, res) => {
     }
     if (!formName) return res.status(400).json({ ok: false, error: 'Falta el nombre de la forma.' });
 
-    // Los Patronus oficiales usan ilustraciones locales con licencia; no pasan por IA.
-    if (type === 'patronus') {
-      const catalogEntry = PATRONUS_IMAGE_CATALOG.images && PATRONUS_IMAGE_CATALOG.images[formId];
-      if (!catalogEntry) {
-        return res.status(404).json({ ok: false, error: 'No hay una ilustración catalogada para esa forma de Patronus.' });
-      }
-      return res.json({
-        ok: true, image: catalogEntry.path, type, cached: true, catalog: true,
-        license: PATRONUS_IMAGE_CATALOG.license,
-        attribution: PATRONUS_IMAGE_CATALOG.attribution
-      });
-    }
-
     const state = await loadState();
     if (!state.spiritCache || typeof state.spiritCache !== 'object') state.spiritCache = {};
     const cacheKey = `${type}_${formId}_${gender}`;
@@ -456,10 +441,12 @@ app.post('/api/generate-spirit', limitImageGeneration, async (req, res) => {
     }
 
     const genderWord = gender === 'f' ? 'female' : 'male';
-    const prompt = `A majestic ${genderWord} ${formName} with a magical golden aura, realistic but slightly mystical, in the Forbidden Forest, Harry Potter style, cinematic lighting, 8k`;
+    const prompt = type === 'patronus'
+      ? `Ethereal, glowing silver-blue Patronus in the shape of a ${genderWord} ${formName}, made of pure magical light, floating in a dark enchanted forest, Harry Potter style, cinematic lighting, masterpiece, 8k, translucent, luminous, spirit animal`
+      : `A majestic ${genderWord} ${formName} with a magical golden aura, realistic but slightly mystical, in the Forbidden Forest, Harry Potter style, cinematic lighting, 8k`;
 
     const base64Image = await generateImageWithAI(prompt);
-    const image = await uploadImageToR2(base64Image, 'animagus');
+    const image = await uploadImageToR2(base64Image, type === 'patronus' ? 'patronus' : 'animagus');
     state.spiritCache[cacheKey] = image;
     await saveState(state);
     res.json({ ok: true, image, type, cached: false });
@@ -5754,7 +5741,7 @@ io.on('connection', async (socket) => {
       try {
         const uid = Number(socket.data && socket.data.userId);
         const u = uid ? memoryState.users.find(x => x.id === uid) : null;
-        if (!u || !u.is_admin) { socket.emit('quidditch:ceremonyError', { message: 'Solo el Director/Profesorado puede cerrar el curso.' }); return; }
+        if (!(socket.data.isAdmin || (u && u.is_admin))) { socket.emit('quidditch:ceremonyError', { message: 'Solo el Director/Profesorado puede cerrar el curso.' }); return; }
         const state = memoryState;
         const summary = buildClosureSummary(state);
         state.closure = summary;
@@ -5842,21 +5829,21 @@ io.on('connection', async (socket) => {
       try {
         const uid = Number(socket.data && socket.data.userId);
         const u = uid ? memoryState.users.find(x => x.id === uid) : null;
-        if (!u) return;
         const state = memoryState;
         const action = String((data && data.action) || 'start');
         state.ball = sanitizeBall(state.ball);
         if (action === 'start') {
-          if (!u.is_admin) { socket.emit('ball:error', { message: 'Solo el Director/Profesorado puede convocar el baile.' }); return; }
-          state.ball = { active: true, startedBy: u.id, startedByName: u.username, startedAt: Date.now(), invitations: [], dances: [] };
+          if (!(socket.data.isAdmin || (u && u.is_admin))) { socket.emit('ball:error', { message: 'Solo el Director/Profesorado puede convocar el baile.' }); return; }
+          const startedByName = u ? u.username : 'Dirección de Hogwarts';
+          state.ball = { active: true, startedBy: u ? u.id : null, startedByName, startedAt: Date.now(), invitations: [], dances: [] };
           await saveState(state);
           io.emit('sync_db', { db: publicState(memoryState), reason: null });
           io.emit('ball:state', { ball: state.ball });
-          io.emit('ball:announce', { message: `🎺 ¡${u.username} ha convocado el Baile de Navidad en el Gran Comedor! Busca tu acompañante.` });
+          io.emit('ball:announce', { message: `🎺 ¡${startedByName} ha convocado el Baile de Navidad en el Gran Comedor! Busca tu acompañante.` });
           return;
         }
         if (action === 'stop') {
-          if (!u.is_admin) { socket.emit('ball:error', { message: 'Solo el Director/Profesorado puede cerrar el baile.' }); return; }
+          if (!(socket.data.isAdmin || (u && u.is_admin))) { socket.emit('ball:error', { message: 'Solo el Director/Profesorado puede cerrar el baile.' }); return; }
           state.ball = emptyBall();
           await saveState(state);
           io.emit('sync_db', { db: publicState(memoryState), reason: null });
@@ -5864,6 +5851,7 @@ io.on('connection', async (socket) => {
           return;
         }
         if (!state.ball.active) { socket.emit('ball:error', { message: 'No hay ningún baile en curso.' }); return; }
+        if (!u) return;
         if (action === 'invite') {
           const toId = Number(data && data.to);
           const to = state.users.find(x => x.id === toId && !x.is_npc);
@@ -5974,8 +5962,7 @@ io.on('connection', async (socket) => {
       try {
         const uid = Number(socket.data && socket.data.userId);
         const u = uid ? memoryState.users.find(x => x.id === uid) : null;
-        if (!u) return;
-        if (!u.is_admin && !(data && data.force)) {
+        if (!(socket.data.isAdmin || (u && u.is_admin))) {
           socket.emit('treasure:error', { message: 'Solo el Director/Profesorado puede convocar al cuadro parlante.' }); return;
         }
         const state = memoryState;
@@ -6117,8 +6104,7 @@ io.on('connection', async (socket) => {
       try {
         const uid = Number(socket.data && socket.data.userId);
         const u = uid ? memoryState.users.find(x => x.id === uid) : null;
-        if (!u) return;
-        if (!u.is_admin && !(data && data.force)) {
+        if (!(socket.data.isAdmin || (u && u.is_admin))) {
           socket.emit('raid:error', { message: 'Solo el Director/Profesorado puede convocar la oleada.' }); return;
         }
         const state = memoryState;
