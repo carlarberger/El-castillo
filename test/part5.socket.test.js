@@ -28,6 +28,7 @@ function emitAck(socket, event, payload) {
 test('Socket.IO hides credentials and rejects identity spoofing and unauthenticated writes', async t => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
+  let peerSocket = null;
   const socket = createClient(`http://127.0.0.1:${address.port}`, {
     transports: ['websocket'],
     reconnection: false,
@@ -35,6 +36,7 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
   });
   t.after(async () => {
     socket.disconnect();
+    if (peerSocket) peerSocket.disconnect();
     await new Promise(resolve => io.close(resolve));
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
@@ -152,11 +154,40 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
   socket.emit('sync_db', { db: unauthorizedAdminState });
   await new Promise(resolve => setTimeout(resolve, 80));
   assert.equal(getMemoryState().users.find(user => user.id === 987654321).points, adminBefore);
+  getMemoryState().matches = [
+    { id: 'delete-friendly-waiting', a: 'gryffindor', b: 'ravenclaw', type: 'amistoso', status: 'waiting', players: [] },
+    { id: 'delete-active-tournament', a: 'slytherin', b: 'hufflepuff', type: 'eliminatoria', status: 'active', players: [] }
+  ];
+  const staleMatchesSnapshot = publicState(getMemoryState());
+  const deniedMatchDelete = await emitAck(socket, 'quidditch:deleteMatch', { matchId: 'delete-friendly-waiting' });
+  assert.equal(deniedMatchDelete.ok, false, 'unverified sockets cannot delete matches');
 
   const badAdmin = await emitAck(socket, 'admin:auth', { password: 'incorrect' });
   assert.equal(badAdmin.ok, false);
   const adminAuth = await emitAck(socket, 'admin:auth', { password: 'test-admin-secret' });
   assert.equal(adminAuth.ok, true);
+  peerSocket = createClient(`http://127.0.0.1:${address.port}`, { transports: ['websocket'], reconnection: false, timeout: 3000 });
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('peer init_db timeout')), 3000);
+    peerSocket.once('init_db', () => { clearTimeout(timeout); resolve(); });
+    peerSocket.once('connect_error', reject);
+  });
+  const friendlySyncPromise = new Promise(resolve => peerSocket.once('sync_db', resolve));
+  const friendlyDelete = await emitAck(socket, 'quidditch:deleteMatch', { matchId: 'delete-friendly-waiting' });
+  const friendlySync = await friendlySyncPromise;
+  assert.equal(friendlyDelete.ok, true, 'Admin can delete a waiting friendly match without an active student');
+  assert.equal(getMemoryState().matches.some(match => match.id === 'delete-friendly-waiting'), false);
+  assert.equal(friendlySync.db.matches.some(match => match.id === 'delete-friendly-waiting'), false, 'deletion broadcasts the new authoritative state');
+  const activeSyncPromise = new Promise(resolve => peerSocket.once('sync_db', resolve));
+  const activeDelete = await emitAck(socket, 'quidditch:deleteMatch', { matchId: 'delete-active-tournament' });
+  const activeSync = await activeSyncPromise;
+  assert.equal(activeDelete.ok, true, 'Admin can delete an active match');
+  assert.equal(getMemoryState().matches.some(match => match.id === 'delete-active-tournament'), false);
+  assert.equal(activeSync.db.matches.some(match => match.id === 'delete-active-tournament'), false);
+  assert.deepEqual([...getMemoryState().deletedMatchIds].sort(), ['delete-active-tournament', 'delete-friendly-waiting']);
+  socket.emit('sync_db', { db: staleMatchesSnapshot });
+  await new Promise(resolve => setTimeout(resolve, 80));
+  assert.equal(getMemoryState().matches.some(match => ['delete-friendly-waiting', 'delete-active-tournament'].includes(match.id)), false, 'stale Admin snapshots cannot restore deleted matches');
   const announcement = await emitAck(socket, 'admin:announce', { message: 'Las velas del Gran Comedor se tiñen de azul.' });
   assert.equal(announcement.ok, true);
   const npcSpeaker = getMemoryState().users.find(user => user.is_npc);

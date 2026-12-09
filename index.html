@@ -48,12 +48,15 @@ a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
-/* Barra superior: solo identidad, Galeones, "en línea" y perfil. Los botones de
-   acción viven en el menú lateral (.sidemenu) para no saturar la cabecera. */
+/* Barra superior: marca, estado compacto del castillo y controles principales.
+   Los botones de acción viven en el menú lateral (.sidemenu). */
 .nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
   margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
 .nav-in{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:12px;height:60px}
-.nav-in .brand{flex:1;min-width:0}
+.nav-in .brand{flex:0 0 auto;min-width:0}
+.nav-in .clock{flex:1 1 auto;min-width:0;max-width:560px;overflow:hidden}
+.nav-in .clock .per{overflow:hidden;text-overflow:ellipsis}
+.nav-in .nav-tools{margin-left:auto}
 .nav-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .nav-tools .btn,.nav-tools .pill{white-space:nowrap}
 .menu-toggle{display:none}
@@ -515,8 +518,10 @@ footer{padding:36px 0 0;text-align:center;color:var(--muted);font-size:13px;disp
   .week{grid-template-columns:repeat(2,minmax(0,1fr))}
   .glasses{row-gap:34px}
   .clock .per{display:none}
+  .nav-in .clock{flex:0 1 auto;max-width:280px}
 }
 @media (max-width:560px){.hero{padding-top:44px}}
+@media (max-width:380px){.nav .nav-in{gap:5px}.nav .nav-in .clock{padding:0 2px;border:0;background:transparent}.nav .nav-in .clock i{display:none}.nav .nav-in .brand{gap:6px}}
 /* ===== LAYOUT PRINCIPAL: contenido + menú lateral (escritorio) ===== */
 .play{display:block}
 .play-main{min-width:0;width:100%}
@@ -527,6 +532,7 @@ footer{padding:36px 0 0;text-align:center;color:var(--muted);font-size:13px;disp
   .nav-in{height:56px;gap:8px}
   .nav-in .brand{font-size:15px}
   .nav-in .brand svg{width:22px;height:22px}
+  .nav-in .clock{padding:5px 7px;gap:5px;font-size:11px;flex:0 1 auto}
   .nav-tools{gap:6px}
   .nav-tools .ol-label,.nav-tools .pf-label{display:none}   /* etiquetas compactas */
   .menu-toggle{display:inline-flex}                          /* botón ☰ */
@@ -746,6 +752,7 @@ footer{padding:36px 0 0;text-align:center;color:var(--muted);font-size:13px;disp
 </style>
 <nav class="nav" aria-label="Principal"><div class="nav-in">
   <a class="brand" href="#arriba"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 28V14l3-2v-3l2 1 2-1v3h4V9l2 1 2-1v3h4v2l3 2v12z"/><path d="M13 28v-7a3 3 0 016 0v7"/></svg>El Castillo</a>
+  <div class="clock" title="Hora del castillo"><i></i><span id="clockTime" class="mono">--:--</span><span id="clockPeriod" class="per muted"></span><span id="clockWeather" class="per muted" title="Clima mágico del castillo"></span></div>
   <div class="nav-tools">
     <span class="pill gold mono" id="navGaleones" style="display:none;cursor:pointer" data-do="openHogsmeade" title="Tus Galeones">🪙 <span id="hudGaleones">0</span></span>
     <button class="btn sm" type="button" data-do="openOnlinePlayers" title="Jugadores conectados ahora y en qué sala están" id="onlineBtn">🟢 <span id="onlineCount">0</span><span class="ol-label"> en línea</span></button>
@@ -772,7 +779,6 @@ footer{padding:36px 0 0;text-align:center;color:var(--muted);font-size:13px;disp
     <button class="btn sm" type="button" data-do="openHogsmeade" title="Tienda de Hogsmeade">🛍️ Hogsmeade</button>
     <button class="btn sm" type="button" data-do="openAlbum" title="Álbum de Cromos">🐸 Cromos</button>
     <button class="btn sm" type="button" data-do="openQuestBoard" title="Tablón de Encargos">📋 Encargos</button>
-    <div class="clock" title="Hora del castillo"><i></i><span id="clockTime" class="mono">--:--</span><span id="clockPeriod" class="per muted"></span><span id="clockWeather" class="per muted" title="Clima mágico del castillo"></span></div>
   </aside>
   <div class="play-main">
 <main class="wrap" id="arriba">
@@ -3787,7 +3793,7 @@ const API={
   awardGaleones(id,amt){ must(session.isAdmin,'Solo admin'); const t=db.users.find(u=>u.id===id); must(t,'No encontrado'); t.galeones=Math.max(0,(t.galeones||0)+amt); commit(`Admin dio ${amt} 🪙 a ${t.username}`); },
   toggleQuidditch(id){ must(session.isAdmin,'Solo admin'); const t=db.users.find(u=>u.id===id); must(t,'No encontrado'); t.quidditch_approved=!t.quidditch_approved; if(t.is_npc){t.npc_quidditch=t.quidditch_approved;t.npc_decided=true;if(t.quidditch_approved&&!t.flight_xp)t.flight_xp=15;} commit(`${t.username} Quidditch: ${t.quidditch_approved}`); },
   deleteUser(id){ must(session.isAdmin,'Solo admin'); const idx=db.users.findIndex(u=>u.id===id); must(idx!==-1,'No encontrado'); const t=db.users[idx]; const nm=t.username; db.users.splice(idx,1); addDeletedUser(t); commit(`Eliminado ${nm}`); },
-  deleteMatch(id){ must(session.isAdmin,'Solo admin'); const idx=db.matches.findIndex(m=>m.id===id); must(idx!==-1,'No encontrado'); db.matches.splice(idx,1); commit('Partido eliminado'); },
+  deleteMatch(id){ must(session.isAdmin,'Solo admin'); socket.emit('quidditch:deleteMatch',{matchId:id},res=>{if(!res||!res.ok)toast(res&&res.error||'No se pudo eliminar el partido.');}); },
   resetMatches(){ must(session.isAdmin,'Solo admin'); db.matches=[]; commit('Partidos reiniciados'); },
   generateEliminatorias(){
     must(session.isAdmin,'Solo admin');
@@ -4447,7 +4453,7 @@ function renderMatches(){
   const u=me();
   let h='';
   if(session.isAdmin)h+=`<div class="box" style="margin-bottom:12px"><div class="row"><select id="maHouse" aria-label="Casa A">${HOUSES.map(x=>`<option value="${x.id}">${x.name}</option>`).join('')}</select><span class="muted">vs</span><select id="mbHouse" aria-label="Casa B">${HOUSES.map((x,i)=>`<option value="${x.id}" ${i===1?'selected':''}>${x.name}</option>`).join('')}</select><select id="mType" aria-label="Tipo de partido"><option value="amistoso">Amistoso</option><option value="eliminatoria">Eliminatoria</option><option value="final">Gran Final</option></select><button class="btn sm gold" data-do="newMatch" type="button">Crear partido</button></div></div>`;
-  const rel=db.matches.filter(m=>m.status!=='finished'&&(session.isAdmin||!u||m.a===u.house||m.b===u.house||m.type==='final'||m.type==='eliminatoria'));
+  const rel=db.matches.filter(m=>session.isAdmin|| (m.status!=='finished'&&(!u||m.a===u.house||m.b===u.house||m.type==='final'||m.type==='eliminatoria')));
   h+=rel.length?rel.map(m=>{
     const my=u?m.players.find(p=>p.uid===u.id):null,A=HOUSE(m.a),B=HOUSE(m.b);
     const typeBadge=m.type==='final'?'<span class="pill gold">🏆 GRAN FINAL</span>':m.type==='eliminatoria'?'<span class="pill warn">⚔️ Eliminatoria</span>':'<span class="pill">🤝 Amistoso</span>';
@@ -5096,6 +5102,8 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
   try{
     const THREE=await loadThreeForProfile();if(generation!==profile3DGeneration||!container.isConnected)return false;
     const {renderer,scene,camera}=createProfileScene(THREE,container),root=new THREE.Group();scene.add(root);
+    camera.position.set(0,.72,6.4);camera.lookAt(0,.68,0);
+    root.rotation.set(0,0,0);
     const houseColors={gryffindor:['#8f2430','#d9b64c'],slytherin:['#174b39','#b8b8ad'],ravenclaw:['#24447b','#b58b3e'],hufflepuff:['#bd9226','#27231d']};
     const [houseRobe,houseScarf]=houseColors[user.house]||['#33436d','#d8bf7b'];
     const equipped=Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[];
@@ -5145,16 +5153,15 @@ async function renderWand3D(container,wand,generation=profile3DGeneration){
     const THREE=await loadThreeForProfile();if(generation!==profile3DGeneration||!container.isConnected)return false;
     const {renderer,scene,camera}=createProfileScene(THREE,container),root=new THREE.Group();scene.add(root);
     const wood=profileWoodColor(wand&&wand.wood),material=new THREE.MeshStandardMaterial({color:wood,roughness:.38,metalness:.1});
-    const handleProfile=[new THREE.Vector2(0,-.34),new THREE.Vector2(.045,-.32),new THREE.Vector2(.075,-.27),new THREE.Vector2(.055,-.22),new THREE.Vector2(.09,-.16),new THREE.Vector2(.065,-.1),new THREE.Vector2(.05,0),new THREE.Vector2(0,0)];
-    const handle=new THREE.Mesh(new THREE.LatheGeometry(handleProfile,24),material);handle.position.y=-.65;root.add(handle);
-    const shaftProfile=[new THREE.Vector2(0,0),new THREE.Vector2(.052,0),new THREE.Vector2(.04,.12),new THREE.Vector2(.025,1.22),new THREE.Vector2(.008,1.55),new THREE.Vector2(0,1.6)];
-    const shaft=new THREE.Mesh(new THREE.LatheGeometry(shaftProfile,24),material);shaft.scale.y=Math.max(.78,Math.min(1.5,(Number(wand&&wand.length)||30)/30));root.add(shaft);
+    const wandScale=Math.max(.9,Math.min(1.2,(Number(wand&&wand.length)||30)/30));
+    const wandProfile=[new THREE.Vector2(0,-1.24),new THREE.Vector2(.035,-1.21),new THREE.Vector2(.065,-1.15),new THREE.Vector2(.064,-.96),new THREE.Vector2(.088,-.86),new THREE.Vector2(.074,-.78),new THREE.Vector2(.055,-.7),new THREE.Vector2(.049,-.58),new THREE.Vector2(.039,-.36),new THREE.Vector2(.028,.46),new THREE.Vector2(.018,1.12),new THREE.Vector2(.009,1.46),new THREE.Vector2(0,1.5)];
+    const shaft=new THREE.Mesh(new THREE.LatheGeometry(wandProfile,28),material);root.add(shaft);
     const core=wandCoreOf({wand}),coreInfo=WAND_CORES[core]||{},particleColor=core==='dragon'?0xff7654:core==='unicornio'?0xf7f3dc:0x8fe7ff;
     const positions=[];for(let i=0;i<96;i++){const a=Math.random()*Math.PI*2,r=.08+Math.random()*.45;positions.push(Math.cos(a)*r,1.52+(Math.random()-.5)*.38,Math.sin(a)*r);}
     const particleGeometry=new THREE.BufferGeometry();particleGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
     const particles=new THREE.Points(particleGeometry,new THREE.PointsMaterial({color:particleColor,size:.045,transparent:true,opacity:.86,depthWrite:false}));root.add(particles);
     const tipLight=new THREE.PointLight(particleColor,2.6,3);tipLight.position.set(0,1.55,0);root.add(tipLight);
-    root.rotation.z=-.28;camera.position.set(0,.15,4.6);camera.lookAt(0,.05,0);
+    root.rotation.z=-.16;root.scale.y=wandScale;camera.position.set(0,0,6.4);camera.lookAt(0,0,0);
     if(generation!==profile3DGeneration){renderer.dispose();return false;}
     activateProfile3D(container,renderer,root,scene,camera);return true;
   }catch(err){console.warn('Visor 3D de varita en modo 2D:',err.message);return false;}

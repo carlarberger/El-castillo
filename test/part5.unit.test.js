@@ -103,6 +103,34 @@ test('parchment profile, diploma, 3D viewers and connection/auth safeguards are 
   assert.doesNotMatch(loginEnterListener, /closeModal\(\)/, 'Enter keeps the login modal open until the server confirms success');
 });
 
+test('3D profile framing, top-bar clock placement and authoritative match deletion are wired', () => {
+  const clientSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const serverSource = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const navStart = clientSource.indexOf('<nav class="nav"');
+  const navEnd = clientSource.indexOf('</nav>', navStart);
+  const nav = clientSource.slice(navStart, navEnd);
+  assert.ok(nav.indexOf('class="brand"') < nav.indexOf('class="clock"'));
+  assert.ok(nav.indexOf('class="clock"') < nav.indexOf('class="nav-tools"'));
+  const sideMenu = clientSource.slice(clientSource.indexOf('<aside class="sidemenu"'), clientSource.indexOf('</aside>'));
+  assert.doesNotMatch(sideMenu, /id="clockTime"/);
+  assert.match(clientSource, /@media \(max-width:380px\)[\s\S]*?\.nav \.nav-in \.clock i\{display:none\}/);
+  const wandStart = clientSource.indexOf('async function renderWand3D(');
+  const wandEnd = clientSource.indexOf('function toggleProfile3D(', wandStart);
+  const wandRenderer = clientSource.slice(wandStart, wandEnd);
+  assert.match(wandRenderer, /new THREE\.LatheGeometry\(wandProfile,28\)/);
+  assert.doesNotMatch(wandRenderer, /handleProfile|shaftProfile/);
+  assert.match(wandRenderer, /camera\.position\.set\(0,0,6\.4\);camera\.lookAt\(0,0,0\)/);
+  const characterStart = clientSource.indexOf('async function renderCharacter3D(');
+  const characterEnd = clientSource.indexOf('async function renderWand3D(', characterStart);
+  const characterRenderer = clientSource.slice(characterStart, characterEnd);
+  assert.match(characterRenderer, /camera\.position\.set\(0,\.72,6\.4\);camera\.lookAt\(0,\.68,0\)/);
+  assert.match(clientSource, /deleteMatch\(id\)\{ must\(session\.isAdmin,'Solo admin'\); socket\.emit\('quidditch:deleteMatch'/);
+  assert.match(clientSource, /session\.isAdmin\|\| \(m\.status!=='finished'/);
+  assert.match(serverSource, /socket\.on\('quidditch:deleteMatch'/);
+  assert.match(serverSource, /socket\.data\.isAdmin \|\| \(u && u\.is_admin\)/);
+  assert.match(serverSource, /io\.emit\('sync_db', \{ db: publicState\(memoryState\), reason: `Partido/);
+});
+
 test('admin password comparison handles both matching and mismatching values', () => {
   assert.equal(timingSafeTextEqual('admin-key', 'admin-key'), true);
   assert.equal(timingSafeTextEqual('admin-key', 'wrong-key'), false);
