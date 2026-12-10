@@ -200,11 +200,18 @@ section.block{padding:44px 0}
 .maptools input{flex:1;min-width:200px}
 input[type=text],input[type=search],input[type=password],input[type=time],select,textarea{width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg)}
 select{width:auto}
-.mapbox{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);min-height:420px}
-.map{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));grid-auto-rows:108px;gap:8px;padding:12px;min-width:720px}
-.room{position:relative;border-radius:10px;border:1px solid color-mix(in srgb,var(--fg) 12%,transparent);padding:8px;background:color-mix(in srgb,var(--rc,#556) 55%,var(--surface));display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden}
-.room .rn{font:700 10px var(--display);letter-spacing:.08em;text-transform:uppercase;line-height:1.25}
-.room .rc{font-size:11px;color:var(--muted)}
+.map-stage{position:relative}
+.map-controls{display:flex;justify-content:flex-end;align-items:center;gap:5px;margin:0 0 8px;flex-wrap:wrap}
+.map-controls .btn{min-width:34px;padding:5px 9px;border-color:#b58c3e;background:#171521;color:#f2dfad;font-weight:800}
+.map-controls .map-zoom-label{font:700 11px var(--body);color:var(--gold);min-width:38px;text-align:center}
+.mapbox{position:relative;overflow:auto;overscroll-behavior:contain;border-radius:14px;border:1px solid var(--line);background:linear-gradient(145deg,#18201f,#111425 65%,#1c1a2e);min-height:420px}
+.mapbox::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.42;background:radial-gradient(2px 2px at 12% 28%,rgba(255,236,177,.8),transparent 65%),radial-gradient(1.5px 1.5px at 61% 18%,rgba(176,219,255,.8),transparent 65%),radial-gradient(2px 2px at 82% 72%,rgba(255,221,132,.7),transparent 65%),radial-gradient(1.5px 1.5px at 35% 83%,rgba(197,167,255,.7),transparent 65%);animation:mapSpark 4s ease-in-out infinite alternate}
+@keyframes mapSpark{from{opacity:.2}to{opacity:.52}}
+.map{display:grid;grid-template-columns:repeat(6,calc(120px * var(--map-zoom,1)));grid-auto-rows:calc(108px * var(--map-zoom,1));gap:calc(8px * var(--map-zoom,1));padding:calc(12px * var(--map-zoom,1));width:max-content;min-width:calc(720px * var(--map-zoom,1));position:relative;isolation:isolate}
+.room{position:relative;border-radius:10px;border:1px solid rgba(212,177,101,.35);padding:8px;background:linear-gradient(145deg,color-mix(in srgb,var(--rc,#556) 52%,#10101a),color-mix(in srgb,var(--rc,#556) 30%,#14131d));display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;box-shadow:inset 0 0 18px rgba(0,0,0,.22),0 3px 9px rgba(0,0,0,.18)}
+.room::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.38;background:repeating-linear-gradient(135deg,transparent 0 12px,rgba(255,255,255,.025) 12px 13px)}
+.room .rn{align-self:flex-start;max-width:100%;padding:3px 6px;border:1px solid rgba(224,190,117,.72);border-radius:5px;background:rgba(15,14,20,.91);color:#f2dfad;font:700 9px/1.25 var(--display);letter-spacing:.07em;text-transform:uppercase;box-shadow:0 2px 6px rgba(0,0,0,.45);white-space:normal;position:relative;z-index:3}
+.room .rc{font-size:10px;color:#e1d8bd;text-shadow:0 1px 3px #000;position:relative;z-index:3}
 .room.active{outline:2px solid var(--gold);box-shadow:0 0 24px var(--glow)}
 .room.house{background:linear-gradient(160deg,var(--hc),color-mix(in srgb,var(--hc) 45%,#000));color:var(--hi)}
 .room.house .rc{color:inherit;opacity:.85}
@@ -214,7 +221,37 @@ select{width:auto}
 .dot.find{transform:scale(2);z-index:3}
 .room.filch{outline:2px solid var(--bad); background:repeating-linear-gradient(45deg, #2a1418, #2a1418 10px, #1c0d10 10px, #1c0d10 20px);}
 .room-furn{position:absolute;bottom:4px;right:6px;font-size:28px;opacity:.18;pointer-events:none;z-index:0;line-height:1}
-.room .rn,.room .dots,.room .rc{position:relative;z-index:1}
+.room .rn{position:relative;z-index:3}
+.room .dots{position:relative;z-index:2}
+.room .rc{position:relative;z-index:3}
+.room-interior{position:absolute;inset:24px 8px 19px;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.88}
+.room-interior>span,.room-interior>i{display:block}
+.interior-tables{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;width:78%;height:65%;align-content:center;justify-items:center}
+.interior-table{width:88%;height:13px;border-radius:8px;background:linear-gradient(#876044 0 24%,#4f3527 25% 80%,#2e241e 81%);border:1px solid #c7a66b;box-shadow:0 3px 0 #241d1a}
+.interior-crests{position:absolute;top:30px;left:50%;transform:translateX(-50%);display:flex;gap:9px;font-size:12px;filter:drop-shadow(0 1px 2px #000)}
+.interior-desks{display:grid;grid-template-columns:repeat(3,14px);gap:7px;transform:rotate(-7deg)}
+.interior-desk{height:8px;border-radius:2px;background:linear-gradient(#9d7549 0 35%,#563a2a 36%);border:1px solid #d0ac70;box-shadow:0 3px 0 #2e241c}
+.interior-cauldrons{display:flex;gap:9px;align-items:center}
+.interior-cauldron{position:relative;width:22px;height:18px;border-radius:4px 4px 11px 11px;background:radial-gradient(ellipse at 50% 18%,#8bdfc3 0 20%,#273a37 22% 30%,#13191b 40%);border:2px solid #9b8562;box-shadow:0 0 9px rgba(112,241,200,.38)}
+.interior-cauldron:before{content:"";position:absolute;left:3px;right:3px;bottom:-4px;height:3px;border-radius:50%;border-bottom:1px solid #d5ae64}
+.interior-shelves{width:80%;display:grid;gap:5px}
+.interior-shelf{height:15px;border:2px solid #6a412b;border-bottom-width:4px;background:repeating-linear-gradient(90deg,#bd5953 0 4px,#e4c16f 4px 7px,#6c8d84 7px 11px,#6a5d9a 11px 14px,#352b25 14px 17px);box-shadow:0 2px 2px #090909}
+.interior-pitch{width:86%;height:60%;border:2px solid #d4bf83;border-radius:50%;background:repeating-linear-gradient(90deg,rgba(49,112,62,.86) 0 16px,rgba(75,143,79,.86) 16px 32px);position:relative;box-shadow:inset 0 0 0 5px rgba(9,42,25,.4)}
+.interior-pitch:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid rgba(255,244,201,.8)}
+.interior-pitch:after{content:"";position:absolute;width:17px;height:17px;border:1px solid rgba(255,244,201,.8);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+.interior-stairs{display:flex;flex-direction:column;align-items:center;gap:3px;width:85%;transform:skewY(-13deg)}
+.interior-step{height:6px;width:38%;border:1px solid #d2bb83;border-radius:2px;background:linear-gradient(#9c8b6b,#4f4b4a);box-shadow:0 2px 2px #151515}.interior-step:nth-child(2){width:48%}.interior-step:nth-child(3){width:58%}.interior-step:nth-child(4){width:68%}.interior-step:nth-child(5){width:78%}
+.interior-fountain{width:35px;height:35px;border:5px double #c3ae86;border-radius:50%;background:radial-gradient(circle,#99daf0 0 17%,#597f90 19% 38%,#81765f 41%);box-shadow:0 0 10px rgba(155,220,255,.35)}
+.interior-lake{width:72%;height:45%;border:2px solid #b4cbb7;border-radius:50%;background:repeating-radial-gradient(ellipse at 45% 40%,#539ba4 0 5px,#286b79 7px 12px,#205565 14px);box-shadow:inset 0 0 12px #111}
+.interior-trees{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:space-between;font-size:15px;filter:drop-shadow(0 2px 2px #111)}
+.interior-beds{display:flex;gap:8px}.interior-bed{width:18px;height:30px;border:2px solid #886c51;border-radius:7px 7px 2px 2px;background:linear-gradient(#e7d7af 0 25%,#8a3340 26% 100%);box-shadow:0 2px 3px #111}
+.interior-greenhouse{display:flex;gap:9px;align-items:flex-end}.interior-plant{height:32px;width:14px;border-radius:80% 0 80% 0;background:linear-gradient(90deg,#356b3b,#91b56b);border:1px solid #b5c77a;transform:rotate(-14deg)}
+.interior-telescope,.interior-hearth{font-size:28px;filter:drop-shadow(0 2px 5px #111)}.interior-perches{font-size:23px;letter-spacing:3px;color:#c4a875;text-shadow:0 3px #241a12}
+.map-stage:fullscreen{position:fixed;inset:0;z-index:999;background:var(--bg);padding:14px;display:flex;flex-direction:column}
+.map-stage:fullscreen .mapbox{flex:1;min-height:0}
+.map-stage.is-fullscreen-fallback{position:fixed;inset:0;z-index:999;background:var(--bg);padding:14px;display:flex;flex-direction:column}
+.map-stage.is-fullscreen-fallback .mapbox{flex:1;min-height:0}
+@media(max-width:600px){.map-controls{gap:4px}.map-controls .btn{min-width:32px;padding:5px 7px}}
 /* Marcadores de exploración (Pruebas de Merlín y Estatuas Demiguise) */
 .explore-mark{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;border:2px solid var(--gold);background:rgba(11,13,23,.82);box-shadow:0 0 10px var(--glow);pointer-events:auto;cursor:pointer}
 .explore-mark.merlin.pending{border-color:#8fd0ff;color:#bfe4ff;box-shadow:0 0 12px rgba(143,208,255,.65);animation:merlinPulse 1.8s ease-in-out infinite}
@@ -836,7 +873,13 @@ footer{padding:36px 0 0;text-align:center;color:var(--muted);font-size:13px;disp
       <div class="youbar" id="youBar"></div>
       <div class="region-bar" id="regionBar" hidden></div>
       <div class="maptools"><input id="mapSearch" type="search" placeholder="Busca tu nick y mira dónde estás…" autocomplete="off" aria-label="Buscar alumno en el mapa"><span id="onlineSlot"></span><span id="gossipSlot"></span><button class="btn sm gold" type="button" data-do="openMacroMap" title="Abrir el Mapa del Mundo del universo mágico">🗺️ Mapa del Mundo</button></div>
-      <div class="mapbox" id="mapbox" tabindex="0" aria-label="Mapa del castillo. En tiempo libre puedes tocar cualquier sala o usar las flechas para mover tu personaje."><div class="map" id="map"></div></div>
+      <div class="map-stage" id="mapStage">
+        <div class="map-controls" role="group" aria-label="Controles del mapa">
+          <button class="btn sm" type="button" data-do="mapZoomOut" aria-label="Alejar mapa" title="Alejar">−</button><span class="map-zoom-label" id="mapZoomLabel">100%</span><button class="btn sm" type="button" data-do="mapZoomIn" aria-label="Acercar mapa" title="Acercar">＋</button>
+          <button class="btn sm" type="button" data-do="mapCenter" title="Centrar en mi posición" aria-label="Centrar en mi posición">📍</button><button class="btn sm" type="button" data-do="mapFullscreen" title="Alternar pantalla completa" aria-label="Alternar pantalla completa">⛶</button>
+        </div>
+        <div class="mapbox" id="mapbox" tabindex="0" aria-label="Mapa del castillo. En tiempo libre puedes tocar cualquier sala o usar las flechas para mover tu personaje."><div class="map" id="map"></div></div>
+      </div>
     </div>
     <div class="grid g2" style="margin-top:16px;align-items:start">
       <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 id="schedTitle" style="font-size:18px">Horario</h3><span id="schedTags" class="row"></span></div><div class="slots" id="slots"></div></div>
@@ -3906,7 +3949,10 @@ function closeModal(){
 // ambos queden superpuestos en las transiciones de pociones/exámenes).
 function hideGenericModal(){ const m=$('modalRoot'); if(m){ m.hidden=true; m.innerHTML=''; } }
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeModal();if(typeof closeMinigame==='function')closeMinigame();}
+  if(e.key==='Escape'){
+    const mapStage=$('mapStage');if(mapStage&&mapStage.classList.contains('is-fullscreen-fallback')){mapStage.classList.remove('is-fullscreen-fallback');syncMapFullscreenButton();}
+    closeModal();if(typeof closeMinigame==='function')closeMinigame();
+  }
   if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.room.go')){e.preventDefault();e.target.click()}
 });
 const crest=(id,lg)=>{const h=HOUSE(id);return h?`<span class="crest ${lg?'lg':''} h-${id}" aria-hidden="true">${h.letter}</span>`:''};
@@ -3945,7 +3991,35 @@ let mapTerm='',stuTerm='',stuSort='pts',stuHouse='all',traitsDraft=[],pitchDraft
 let chatHideNpc=true;
 // Región del Mapa del Mundo activa en el mapa micro (null = vista completa del Castillo).
 let macroRegion=null;
+let mapZoom=1;
 let relFilterMode='all';
+function changeMapZoom(delta){
+  mapZoom=Math.max(.7,Math.min(1.4,Math.round((mapZoom+delta)*10)/10));
+  renderMap();
+}
+function centerMapOnPlayer(){
+  const box=$('mapbox'),room=box&&box.querySelector('.room.here');
+  if(!box||!room)return toast('Inicia sesión con un personaje para centrar el mapa.');
+  const b=box.getBoundingClientRect(),r=room.getBoundingClientRect();
+  box.scrollTo({left:Math.max(0,box.scrollLeft+r.left-b.left-(box.clientWidth-r.width)/2),top:Math.max(0,box.scrollTop+r.top-b.top-(box.clientHeight-r.height)/2),behavior:'smooth'});
+}
+function syncMapFullscreenButton(){
+  const stage=$('mapStage'),button=document.querySelector('[data-do="mapFullscreen"]');if(!stage||!button)return;
+  const active=document.fullscreenElement===stage||stage.classList.contains('is-fullscreen-fallback');
+  button.textContent=active?'⤢':'⛶';button.title=active?'Salir de pantalla completa':'Alternar pantalla completa';button.setAttribute('aria-label',button.title);
+}
+async function toggleMapFullscreen(){
+  const stage=$('mapStage');if(!stage)return;
+  if(stage.classList.contains('is-fullscreen-fallback')){stage.classList.remove('is-fullscreen-fallback');syncMapFullscreenButton();return;}
+  try{
+    if(document.fullscreenElement===stage){await document.exitFullscreen();return;}
+    if(document.fullscreenElement)await document.exitFullscreen();
+    if(stage.requestFullscreen)await stage.requestFullscreen();
+    else stage.classList.toggle('is-fullscreen-fallback');
+  }catch(_){stage.classList.toggle('is-fullscreen-fallback');}
+  syncMapFullscreenButton();
+}
+document.addEventListener('fullscreenchange',syncMapFullscreenButton);
 let draft={name:'',pass:'',house:'ravenclaw',skin:0,hair:0,hairColor:0,eyeColor:0,features:0,clothing:0,style:'corto',eyes:0,pet:null,facialHair:'none',pacifier:false,gender:'m',romancePref:'todos',birthDay:null,birthMonth:null};
 
 function creatorHTML(){
@@ -4077,6 +4151,32 @@ function explorationMarksFor(roomId,u){
   return h;
 }
 
+const ROOM_INTERIORS={
+  comedor:'<div class="interior-tables"><i class="interior-table"></i><i class="interior-table"></i><i class="interior-table"></i><i class="interior-table"></i></div><div class="interior-crests"><span>🦁</span><span>🦅</span><span>🦡</span><span>🐍</span></div>',
+  mazmorras:'<div class="interior-cauldrons"><i class="interior-cauldron"></i><i class="interior-cauldron"></i><i class="interior-cauldron"></i></div>',
+  biblioteca:'<div class="interior-shelves"><i class="interior-shelf"></i><i class="interior-shelf"></i><i class="interior-shelf"></i></div>',
+  quidditch:'<div class="interior-pitch"></div>',
+  escalera:'<div class="interior-stairs"><i class="interior-step"></i><i class="interior-step"></i><i class="interior-step"></i><i class="interior-step"></i><i class="interior-step"></i></div>',
+  patio:'<div class="interior-fountain"></div>',
+  terrenos:'<div class="interior-lake"></div><div class="interior-trees"><span>🌲</span><span>🌳</span><span>🌲</span></div>',
+  invernaderos:'<div class="interior-greenhouse"><i class="interior-plant"></i><i class="interior-plant"></i><i class="interior-plant"></i><i class="interior-plant"></i></div>',
+  enfermeria:'<div class="interior-beds"><i class="interior-bed"></i><i class="interior-bed"></i><i class="interior-bed"></i></div>',
+  astronomia:'<span class="interior-telescope">🔭</span>',
+  lechuceria:'<span class="interior-perches">╱　╱　╱</span>',
+  cocinas:'<div class="interior-tables"><i class="interior-table"></i><i class="interior-table"></i></div>',
+  cabana:'<span class="interior-hearth">🔥</span>',
+  gryffindor:'<div class="interior-beds"><i class="interior-bed"></i><i class="interior-bed"></i></div>',
+  slytherin:'<div class="interior-beds"><i class="interior-bed"></i><i class="interior-bed"></i></div>',
+  ravenclaw:'<div class="interior-beds"><i class="interior-bed"></i><i class="interior-bed"></i></div>',
+  hufflepuff:'<div class="interior-beds"><i class="interior-bed"></i><i class="interior-bed"></i></div>'
+};
+function roomInteriorHTML(roomId){
+  if(ROOM_INTERIORS[roomId])return `<div class="room-interior" aria-hidden="true">${ROOM_INTERIORS[roomId]}</div>`;
+  if(['transformaciones','encantamientos','defensa','historia','profesores'].includes(roomId))return `<div class="room-interior" aria-hidden="true"><div class="interior-desks">${'<i class="interior-desk"></i>'.repeat(6)}</div></div>`;
+  if(['honeydukes','zonko','tresescobas','gringotts','ollivanders','florean'].includes(roomId))return `<div class="room-interior" aria-hidden="true"><div class="interior-shelves"><i class="interior-shelf"></i><i class="interior-shelf"></i></div></div>`;
+  return '';
+}
+
 function renderMap(regionFilter){
   if(regionFilter!==undefined) macroRegion=regionFilter||null;
   const slot=curSlot(),u=me(),myLoc=userLoc(u),roam=!!(u&&u.house);
@@ -4111,8 +4211,8 @@ function renderMap(regionFilter){
     const texClass = tex ? 'tex-'+tex : '';
     const furn = emoji ? `<span class="room-furn">${emoji}</span>` : '';
     const roomFoot = isShop ? `<div class="rc" title="Entra para abrir la tienda">🛍️ Tienda</div>` : `<div class="rc">${foot}</div>`;
-    return `<div class="room ${texClass} ${isHouse?'house h-'+id:''} ${isMyRoom?'here active':''} ${roam?'go':''} ${hasFilch?'filch':''}" ${roam?`role="button" tabindex="0" data-do="goto" data-id="${id}" aria-label="Ir a ${esc(name)}"`:''} style="grid-column:${c}/span ${w};grid-row:${r}/span ${h};${col?'--rc:'+col:''}">
-      ${furn}<div class="rn">${name}</div><div class="dots">${pawns}${filchHtml}</div>
+    return `<div class="room room-${id} ${texClass} ${isHouse?'house h-'+id:''} ${isMyRoom?'here active':''} ${roam?'go':''} ${hasFilch?'filch':''}" ${roam?`role="button" tabindex="0" data-do="goto" data-id="${id}" aria-label="Ir a ${esc(name)}"`:''} style="grid-column:${c}/span ${w};grid-row:${r}/span ${h};${col?'--rc:'+col:''}">
+      ${furn}${roomInteriorHTML(id)}<div class="rn">${name}</div><div class="dots">${pawns}${filchHtml}</div>
       ${roomFoot}${explorationMarksFor(id,u)}</div>`}).join('');
   $('nowTitle').textContent=slot?slotLabel(slot):'Recreo libre';
   $('nowSub').textContent=slot?`Hasta las ${fmt(slot.to)} · cambia en ${dur(toMin(slot.to)-curMin())}`:'';
@@ -4145,15 +4245,17 @@ function renderMap(regionFilter){
     }
   }
   if(mapEl){
+    mapEl.style.setProperty('--map-zoom',String(mapZoom));
     if(region){
-      const cols=Math.max(...visible.map(r=>r[2]+r[4]-1));
-      mapEl.style.gridTemplateColumns=`repeat(${Math.max(cols,2)},minmax(120px,1fr))`;
-      mapEl.style.minWidth=`${Math.max(cols,2)*128}px`;
+      const cols=Math.max(...visible.map(r=>r[2]+r[4]-1)),count=Math.max(cols,2);
+      mapEl.style.gridTemplateColumns=`repeat(${count},${120*mapZoom}px)`;
+      mapEl.style.minWidth=`${(count*128+16)*mapZoom}px`;
     } else {
       mapEl.style.gridTemplateColumns='';
       mapEl.style.minWidth='';
     }
   }
+  const zoomLabel=$('mapZoomLabel');if(zoomLabel)zoomLabel.textContent=`${Math.round(mapZoom*100)}%`;
 }
 function renderYou(){
   const u=me(),box=$('youBar'),s=curSlot();
@@ -5085,15 +5187,16 @@ function createProfileScene(THREE,container){
   const blue=new THREE.PointLight(0x5a8cff,2,8);blue.position.set(-2,1,2);scene.add(blue);
   return {renderer,scene,camera};
 }
-function activateProfile3D(container,renderer,root,scene,camera){
+function activateProfile3D(THREE,container,renderer,root,scene,camera){
   let frame=0,dragging=false,lastX=0,lastY=0,disposed=false;
   const canvas=renderer.domElement;
   const onDown=e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId);};
   const onMove=e=>{if(!dragging)return;root.rotation.y+=(e.clientX-lastX)*.012;root.rotation.x+=(e.clientY-lastY)*.009;root.rotation.x=Math.max(-.65,Math.min(.65,root.rotation.x));lastX=e.clientX;lastY=e.clientY;};
   const onUp=()=>{dragging=false;};
   canvas.addEventListener('pointerdown',onDown);canvas.addEventListener('pointermove',onMove);canvas.addEventListener('pointerup',onUp);canvas.addEventListener('pointercancel',onUp);canvas.addEventListener('pointerleave',onUp);
-  const resize=()=>{if(disposed||!container.isConnected)return;const w=Math.max(1,container.clientWidth),h=Math.max(1,container.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
+  const resize=()=>{if(disposed||!container.isConnected)return;const w=Math.max(1,container.clientWidth),h=Math.max(1,container.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();const box=new THREE.Box3().setFromObject(root);if(!box.isEmpty()){const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const distance=Math.max(size.y/(2*tan),size.x/(2*tan*camera.aspect))+size.z/2;camera.position.set(center.x,center.y,center.z+distance*1.22);camera.lookAt(center);}renderer.setSize(w,h,false);};
   let observer=null;if(window.ResizeObserver){observer=new ResizeObserver(resize);observer.observe(container);}else window.addEventListener('resize',resize);
+  resize();
   const animate=()=>{if(disposed)return;frame=requestAnimationFrame(animate);if(!dragging)root.rotation.y+=.003;renderer.render(scene,camera);};animate();
   const cleanup=()=>{if(disposed)return;disposed=true;cancelAnimationFrame(frame);if(observer)observer.disconnect();else window.removeEventListener('resize',resize);canvas.removeEventListener('pointerdown',onDown);canvas.removeEventListener('pointermove',onMove);canvas.removeEventListener('pointerup',onUp);canvas.removeEventListener('pointercancel',onUp);canvas.removeEventListener('pointerleave',onUp);renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();if(canvas.parentNode)canvas.remove();};
   profile3DCleanups.add(cleanup);return cleanup;
@@ -5102,50 +5205,138 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
   try{
     const THREE=await loadThreeForProfile();if(generation!==profile3DGeneration||!container.isConnected)return false;
     const {renderer,scene,camera}=createProfileScene(THREE,container),root=new THREE.Group();scene.add(root);
-    camera.position.set(0,.72,6.4);camera.lookAt(0,.68,0);
-    root.rotation.set(0,0,0);
     const houseColors={gryffindor:['#8f2430','#d9b64c'],slytherin:['#174b39','#b8b8ad'],ravenclaw:['#24447b','#b58b3e'],hufflepuff:['#bd9226','#27231d']};
-    const [houseRobe,houseScarf]=houseColors[user.house]||['#33436d','#d8bf7b'];
+    const houseIcons={gryffindor:'🦁',slytherin:'🐍',ravenclaw:'🦅',hufflepuff:'🦡'};
+    const [houseRobe,houseAccent]=houseColors[user.house]||['#33436d','#d8bf7b'];
     const equipped=Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[];
-    const robeColor=equipped.includes('tunica_gala')?'#37304a':houseRobe;
-    const scarfColor=equipped.includes('bufanda_weasley')?'#b33336':houseScarf;
-    const look=user.look||{},skins=['#f3cfad','#d99c77','#ad7150','#754832','#f5dfc8','#9b5e3d'],hairs=['#261c19','#5a3824','#d3ad55','#9b362d','#ddd8cf','#16151a','#cfb69e','#6f8390','#7f4930','#4f6842'],eyes=['#26334c','#5b873d','#32749b','#7b4b2b','#5b526f'];
-    const skin=skins[Math.abs(Number(look.skin)||0)%skins.length],hair=hairs[Math.abs(Number(look.hairColor)||0)%hairs.length],eye=eyes[Math.abs(Number(look.eyeColor)||0)%eyes.length];
-    const mat=(color,roughness=.72,metalness=.02)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-    const sphere=(color,pos,scale)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),mat(color));m.position.set(...pos);m.scale.set(...scale);root.add(m);return m;};
-    const cylinder=(color,r1,r2,h,pos,segments=20)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),mat(color));m.position.set(...pos);root.add(m);return m;};
-    // Túnica y cuello.
-    const robe=new THREE.Mesh(new THREE.ConeGeometry(.7,1.45,28),mat(robeColor));robe.position.set(0,.15,0);root.add(robe);
-    cylinder('#e8d7b6',.22,.2,.24,[0,.94,0]);
-    sphere(skin,[0,1.42,0],[.44,.49,.38]);
-    // Cabello adaptado a los índices de look (forma, tono y longitud).
-    const hairCap=sphere(hair,[0,1.73,-.01],[.45,.26,.4]);
-    const hairShape=Math.abs(Number(look.hair)||0)%5;
-    if(hairShape===2||hairShape===3){sphere(hair,[-.34,1.42,-.02],[.15,.42,.17]);sphere(hair,[.34,1.42,-.02],[.15,.42,.17]);}
-    if(hairShape===4)sphere(hair,[0,1.22,-.03],[.39,.37,.28]);
-    // Ojos y nariz visibles en el giro.
-    sphere('#f8f4e9',[-.16,1.45,.337],[.07,.055,.035]);sphere('#f8f4e9',[.16,1.45,.337],[.07,.055,.035]);
-    sphere(eye,[-.16,1.45,.368],[.028,.038,.018]);sphere(eye,[.16,1.45,.368],[.028,.038,.018]);
-    if(equipped.includes('gafas_harry')||equipped.includes('gafas_luna')){
-      const frame=new THREE.MeshStandardMaterial({color:equipped.includes('gafas_luna')?0x7660a8:0x282521,metalness:.55,roughness:.32});
-      [-.16,.16].forEach(x=>{const lens=new THREE.Mesh(new THREE.TorusGeometry(.095,.014,8,24),frame);lens.position.set(x,1.45,.395);root.add(lens);});
-      cylinder(frame.color,.014,.014,.32,[0,1.45,.39],10).rotation.z=Math.PI/2;
+    const gala=equipped.includes('tunica_gala'),weasleyScarf=equipped.includes('bufanda_weasley');
+    const robeColor=gala?'#342e49':houseRobe,scarfColor=weasleyScarf?'#b33336':houseRobe,scarfAccent=weasleyScarf?'#e9c669':houseAccent;
+    const look=user.look||{},skin=SKIN[Math.abs(Number(look.skin)||0)%SKIN.length]||'#e8b98f';
+    const hairColor=HAIR_COLORS[Math.abs(Number(look.hairColor)||0)%HAIR_COLORS.length]||'#2b201b';
+    const eyeColor=EYE_COLORS[Math.abs(Number(look.eyeColor)||0)%EYE_COLORS.length]||'#3a2a1d';
+    const hairStyle=Math.max(0,Math.min(HAIR_STYLES.length-1,Number(look.hair)||0));
+    const mat=(color,roughness=.72,metalness=.02,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
+    const add=(parent,geometry,material,position=[0,0,0],rotation=[0,0,0])=>{const m=new THREE.Mesh(geometry,material);m.position.set(...position);m.rotation.set(...rotation);parent.add(m);return m;};
+    const orb=(parent,color,position,scale,material=null)=>{const m=add(parent,new THREE.SphereGeometry(1,28,20),material||mat(color),position);m.scale.set(...scale);return m;};
+    const capsule=(parent,color,radius,length,position,rotation=[0,0,0])=>add(parent,new THREE.CapsuleGeometry(radius,length,5,14),mat(color),position,rotation);
+
+    // Botas, piernas y túnica con silueta suave, remates dorados y la paleta de su casa.
+    capsule(root,'#292631',.105,.34,[-.17,-.83,.01]);capsule(root,'#292631',.105,.34,[.17,-.83,.01]);
+    orb(root,'#231f29',[-.18,-1.08,.08],[.17,.11,.23]);orb(root,'#231f29',[.18,-1.08,.08],[.17,.11,.23]);
+    const robe=add(root,new THREE.CylinderGeometry(.31,.53,.96,36,1,false),mat(robeColor),[0,-.11,0]);
+    const hem=add(root,new THREE.CylinderGeometry(.52,.54,.055,36),mat(gala?'#c5a35c':houseAccent,.52,.24),[0,-.59,0]);
+    // Cuello alto y camisa clara asomando sobre la túnica.
+    add(root,new THREE.CylinderGeometry(.145,.17,.20,24),mat(skin),[0,.42,0]);
+    const shirt=add(root,new THREE.ConeGeometry(.19,.22,4),mat('#eadfc7'),[0,.31,.19],[Math.PI,0,Math.PI/4]);
+    // Banda frontal y botones esmaltados.
+    add(root,new THREE.BoxGeometry(.11,.72,.025),mat(gala?'#c8ad68':houseAccent,.42,.28),[0,-.06,.315]);
+    for(let i=0;i<3;i++)orb(root,gala?'#f5d98b':houseAccent,[0,.23-i*.17,.34],[.025,.025,.018],mat(gala?'#f5d98b':houseAccent,.3,.4));
+    // Insignia de casa en forma de escudo esmaltado.
+    const shieldShape=new THREE.Shape();shieldShape.moveTo(-.09,.09);shieldShape.lineTo(.09,.09);shieldShape.lineTo(.075,-.04);shieldShape.lineTo(0,-.13);shieldShape.lineTo(-.075,-.04);shieldShape.closePath();
+    const shieldMaterial=mat(houseAccent,.4,.25,{side:THREE.DoubleSide});
+    add(root,new THREE.ShapeGeometry(shieldShape),shieldMaterial,[.22,.08,.337]);
+    const crestCanvas=document.createElement('canvas');crestCanvas.width=128;crestCanvas.height=128;const crestCtx=crestCanvas.getContext('2d');
+    if(crestCtx){crestCtx.textAlign='center';crestCtx.textBaseline='middle';crestCtx.font='92px system-ui';crestCtx.fillText(houseIcons[user.house]||'✦',64,66);}
+    const crestTexture=new THREE.CanvasTexture(crestCanvas);if(THREE.SRGBColorSpace)crestTexture.colorSpace=THREE.SRGBColorSpace;
+    const crestSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:crestTexture,transparent:true,depthWrite:false}));crestSprite.position.set(.22,.045,.354);crestSprite.scale.set(.15,.15,1);root.add(crestSprite);
+
+    // Bufanda volumétrica, con anillo y franjas visibles al girar.
+    const scarfMat=mat(scarfColor,.68),scarfTrim=mat(scarfAccent,.55,.08);
+    const scarfRing=add(root,new THREE.TorusGeometry(.235,.065,12,32),scarfMat,[0,.49,.015],[Math.PI/2,0,0]);
+    add(root,new THREE.BoxGeometry(.11,.49,.075),scarfMat,[-.12,.18,.30],[0,0,-.05]);
+    add(root,new THREE.BoxGeometry(.11,.41,.075),scarfMat,[.12,.22,.30],[0,0,.08]);
+    for(let i=0;i<3;i++){
+      add(root,new THREE.BoxGeometry(.113,.035,.078),scarfTrim,[-.12,.35-i*.13,.304]);
+      add(root,new THREE.BoxGeometry(.113,.035,.078),scarfTrim,[.12,.36-i*.13,.304]);
     }
-    sphere(skin,[0,1.34,.39],[.045,.075,.04]);
-    if(look.facialHair&&look.facialHair!=='none')sphere(hair,[0,1.24,.34],[.21,.075,.11]);
-    // Bufanda a rayas de la casa.
-    for(let i=0;i<5;i++)cylinder(i%2?scarfColor:robeColor,.17,.17,.1,[0,.99-i*.095,.05],22);
-    // Brazos de túnica, manos y varita con una luz en la punta.
-    const armL=cylinder(robeColor,.14,.12,.72,[-.62,.42,0],16);armL.rotation.z=-.45;
-    const armR=cylinder(robeColor,.14,.12,.72,[.62,.42,0],16);armR.rotation.z=.45;
-    sphere(skin,[-.83,.08,.02],[.14,.15,.13]);sphere(skin,[.83,.08,.02],[.14,.15,.13]);
-    const wandGroup=new THREE.Group();wandGroup.position.set(.84,.11,.12);wandGroup.rotation.z=-.8;root.add(wandGroup);
-    const wandColor=profileWoodColor(user.wand&&user.wand.wood),wandMesh=new THREE.Mesh(new THREE.CylinderGeometry(.018,.04,1.05,10),mat(wandColor,.38));wandMesh.rotation.z=-.35;wandGroup.add(wandMesh);
-    const tip=new THREE.Mesh(new THREE.SphereGeometry(.07,14,10),new THREE.MeshBasicMaterial({color:0xffefad}));tip.position.set(.18,.52,0);wandGroup.add(tip);
-    const wandLight=new THREE.PointLight(0xffdf82,2.5,2);wandLight.position.copy(tip.position);wandGroup.add(wandLight);
-    if(equipped.includes('broche_draco')||equipped.includes('tunica_gala')){const pin=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),new THREE.MeshStandardMaterial({color:equipped.includes('broche_draco')?0x63d8bb:0xf0d28a,metalness:.62,roughness:.24}));pin.position.set(-.24,1.02,.19);root.add(pin);}
+
+    // Cabeza cartoon: volumen, orejas, ojos brillantes, cejas, nariz y sonrisa orientados a +Z.
+    const head=new THREE.Group();head.position.set(0,.91,0);head.rotation.z=.015;root.add(head);
+    orb(head,skin,[0,0,0],[.39,.44,.34]);
+    orb(head,skin,[-.375,-.02,0],[.085,.13,.12]);orb(head,skin,[.375,-.02,0],[.085,.13,.12]);
+    const eyeWhite=mat('#fff9ec',.32),irisMat=mat(eyeColor,.28,.06),pupilMat=mat('#191522',.2),glintMat=new THREE.MeshBasicMaterial({color:0xffffff});
+    const eyesClosed=Number(look.eyes)===3,eyeWidth=Number(look.eyes)===1?.078:.073;
+    for(const x of [-.15,.15]){
+      if(eyesClosed){
+        const lid=add(head,new THREE.TorusGeometry(.062,.012,7,20,Math.PI),mat('#49332d'),[x,.015,.321],[0,0,Math.PI]);
+      }else{
+        orb(head,'#fff9ec',[x,.035,.307],[eyeWidth,.091,.045],eyeWhite);
+        orb(head,eyeColor,[x,.03,.348],[.044,.059,.022],irisMat);
+        orb(head,'#191522',[x,.029,.367],[.022,.04,.012],pupilMat);
+        orb(head,'#ffffff',[x-.012,.055,.378],[.012,.015,.008],glintMat);
+      }
+      const brow= capsule(head,hairColor,.022,.105,[x,.155,.31],[0,0,x<0?-.12:.12]);
+    }
+    orb(head,skin,[0,-.09,.365],[.061,.084,.063]);
+    const smileCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.105,-.205,.318),new THREE.Vector3(0,-.245,.345),new THREE.Vector3(.105,-.205,.318)]);
+    add(head,new THREE.TubeGeometry(smileCurve,16,.012,8,false),mat('#8e4545',.56));
+    if(look.features===1||Number(look.features)===1){
+      const freckle=mat('#9c6048',.9);
+      [[-.22,-.12,.29],[-.18,-.08,.315],[-.24,-.07,.27],[.22,-.12,.29],[.18,-.08,.315],[.24,-.07,.27]].forEach(p=>orb(head,'#9c6048',p,[.012,.012,.008],freckle));
+    }
+    if(look.facialHair&&look.facialHair!=='none'){
+      orb(head,hairColor,[0,-.29,.28],[.20,.075,.095]);
+      if(String(look.facialHair).includes('beard'))orb(head,hairColor,[0,-.37,.17],[.20,.12,.15]);
+    }
+
+    // Peinado construido a partir del índice guardado de HAIR_STYLES y su color elegido.
+    const bald=hairStyle===16,hat=hairStyle===18||hairStyle===19;
+    if(!bald){
+      if(hairStyle!==17){
+        orb(head,hairColor,[0,.32,-.035],[.405,.235,.36]);
+        orb(head,hairColor,[0,.20,.205],[.31,.145,.19]);
+        orb(head,hairColor,[0,.05,-.205],[.355,.39,.20]);
+      }else{
+        orb(head,hairColor,[0,.32,-.08],[.39,.18,.28]);
+      }
+      if([3,4,5,6,7,12,13,14].includes(hairStyle)){
+        orb(head,hairColor,[-.31,-.12,-.015],[.13,.42,.17]);orb(head,hairColor,[.31,-.12,-.015],[.13,.42,.17]);
+      }
+      if([5,6,11].includes(hairStyle)){
+        const curls=[[-.30,.29,.08],[-.20,.45,.04],[-.07,.49,.08],[.08,.48,.04],[.22,.42,.07],[.32,.28,.04],[-.31,.10,.08],[.30,.08,.08]];
+        curls.forEach(([x,y,z],i)=>orb(head,hairColor,[x,y,z],[i%3===0?.125:.11,.12,.12]));
+      }
+      if([6,7,14].includes(hairStyle))orb(head,hairColor,[0,.55,-.12],[.17,.16,.17]);
+      if(hairStyle===8){orb(head,hairColor,[-.36,.17,0],[.14,.17,.15]);orb(head,hairColor,[.36,.17,0],[.14,.17,.15]);}
+      if(hairStyle===9){for(let i=0;i<5;i++)orb(head,hairColor,[0,.27+i*.075,.02],[.12,.12,.14]);}
+      if(hairStyle===10){orb(head,hairColor,[-.19,.34,.08],[.23,.16,.25]);}
+      if(hairStyle===12||hairStyle===13){orb(head,hairColor,[0,.16,.20],[.34,.15,.20]);}
+      if(hat){
+        const hatColor=hairStyle===18?'#465b79':'#332b3a';
+        add(head,new THREE.CylinderGeometry(.39,.39,.075,32),mat(hatColor,.8),[0,.27,0]);
+        const crown=add(head,new THREE.SphereGeometry(.34,28,18,0,Math.PI*2,0,Math.PI/2),mat(hatColor,.8),[0,.29,0]);crown.scale.y=.78;
+      }
+    }
+    // Gafas de los cosméticos o del aspecto original; montura con puente y patillas.
+    const glasses=equipped.includes('gafas_harry')||equipped.includes('gafas_luna')||Number(look.eyes)===0||Number(look.eyes)===4;
+    if(glasses){
+      const frameColor=equipped.includes('gafas_luna')?0x7863bd:0x29242b,frame=mat(frameColor,.3,.45);
+      [-.15,.15].forEach(x=>{
+        const lens=add(head,new THREE.TorusGeometry(.092,.014,8,28),frame,[x,.035,.37]);
+        if(Number(look.eyes)===4){const shade=add(head,new THREE.CircleGeometry(.078,24),mat('#352d45',.32),[x,.035,.365]);}
+      });
+      add(head,new THREE.CylinderGeometry(.012,.012,.075,10),frame,[0,.04,.374],[0,0,Math.PI/2]);
+    }
+
+    // Brazos con hombros, codos, antebrazos y manos. El derecho sujeta una varita luminosa.
+    const armLeft=new THREE.Group();armLeft.position.set(-.36,.28,.015);armLeft.rotation.z=-.43;root.add(armLeft);
+    capsule(armLeft,robeColor,.105,.26,[0,-.17,0]);orb(armLeft,houseAccent,[0,-.36,.005],[.10,.10,.105]);capsule(armLeft,robeColor,.085,.26,[0,-.53,0]);orb(armLeft,skin,[0,-.73,.045],[.11,.12,.11]);
+    const armRight=new THREE.Group();armRight.position.set(.36,.28,.02);armRight.rotation.z=.55;root.add(armRight);
+    capsule(armRight,robeColor,.105,.27,[0,-.17,0]);orb(armRight,houseAccent,[0,-.36,.005],[.10,.10,.105]);capsule(armRight,robeColor,.085,.26,[0,-.53,0]);
+    const holdingHand=new THREE.Group();holdingHand.position.set(0,-.72,.065);armRight.add(holdingHand);
+    orb(holdingHand,skin,[0,0,0],[.12,.12,.105]);
+    const heldWand=new THREE.Group();heldWand.position.set(.015,-.03,.035);heldWand.rotation.z=-.72;holdingHand.add(heldWand);
+    const heldWood=mat(profileWoodColor(user.wand&&user.wand.wood),.4,.12);
+    add(heldWand,new THREE.CylinderGeometry(.018,.033,.72,12),heldWood,[0,.34,0]);
+    const heldTip=new THREE.Mesh(new THREE.SphereGeometry(.055,14,10),new THREE.MeshBasicMaterial({color:0xffed9a}));heldTip.position.set(0,.72,0);heldWand.add(heldTip);
+    const heldGlow=new THREE.PointLight(0xffd978,1.8,1.8);heldGlow.position.set(0,.72,.03);heldWand.add(heldGlow);
+
+    if(equipped.includes('broche_draco')||gala){
+      const brooch=add(root,new THREE.OctahedronGeometry(.075,1),mat(equipped.includes('broche_draco')?0x65e0c2:0xf1d184,.22,.7),[-.22,.12,.37]);
+      const glint=new THREE.PointLight(equipped.includes('broche_draco')?0x65e0c2:0xffda75,.45,.7);glint.position.copy(brooch.position);root.add(glint);
+    }
     const generationAtStart=generation;if(generationAtStart!==profile3DGeneration){renderer.dispose();return false;}
-    activateProfile3D(container,renderer,root,scene,camera);return true;
+    activateProfile3D(THREE,container,renderer,root,scene,camera);return true;
   }catch(err){console.warn('Visor 3D de personaje en modo 2D:',err.message);return false;}
 }
 async function renderWand3D(container,wand,generation=profile3DGeneration){
@@ -5156,14 +5347,16 @@ async function renderWand3D(container,wand,generation=profile3DGeneration){
     const wandScale=Math.max(.9,Math.min(1.2,(Number(wand&&wand.length)||30)/30));
     const wandProfile=[new THREE.Vector2(0,-1.24),new THREE.Vector2(.035,-1.21),new THREE.Vector2(.065,-1.15),new THREE.Vector2(.064,-.96),new THREE.Vector2(.088,-.86),new THREE.Vector2(.074,-.78),new THREE.Vector2(.055,-.7),new THREE.Vector2(.049,-.58),new THREE.Vector2(.039,-.36),new THREE.Vector2(.028,.46),new THREE.Vector2(.018,1.12),new THREE.Vector2(.009,1.46),new THREE.Vector2(0,1.5)];
     const shaft=new THREE.Mesh(new THREE.LatheGeometry(wandProfile,28),material);root.add(shaft);
-    const core=wandCoreOf({wand}),coreInfo=WAND_CORES[core]||{},particleColor=core==='dragon'?0xff7654:core==='unicornio'?0xf7f3dc:0x8fe7ff;
+    const gripTrim=new THREE.MeshStandardMaterial({color:'#c9a75b',roughness:.34,metalness:.62});
+    [-1.08,-.78].forEach(y=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(y<-.9?.066:.075,.008,8,24),gripTrim);ring.position.y=y;ring.rotation.x=Math.PI/2;root.add(ring);});
+    const core=wandCoreOf({wand}),particleColor=core==='dragon'?0xff7654:core==='unicornio'?0xf7f3dc:0x8fe7ff;
     const positions=[];for(let i=0;i<96;i++){const a=Math.random()*Math.PI*2,r=.08+Math.random()*.45;positions.push(Math.cos(a)*r,1.52+(Math.random()-.5)*.38,Math.sin(a)*r);}
     const particleGeometry=new THREE.BufferGeometry();particleGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
     const particles=new THREE.Points(particleGeometry,new THREE.PointsMaterial({color:particleColor,size:.045,transparent:true,opacity:.86,depthWrite:false}));root.add(particles);
     const tipLight=new THREE.PointLight(particleColor,2.6,3);tipLight.position.set(0,1.55,0);root.add(tipLight);
     root.rotation.z=-.16;root.scale.y=wandScale;camera.position.set(0,0,6.4);camera.lookAt(0,0,0);
     if(generation!==profile3DGeneration){renderer.dispose();return false;}
-    activateProfile3D(container,renderer,root,scene,camera);return true;
+    activateProfile3D(THREE,container,renderer,root,scene,camera);return true;
   }catch(err){console.warn('Visor 3D de varita en modo 2D:',err.message);return false;}
 }
 function toggleProfile3D(view,userId){
@@ -11645,6 +11838,10 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'goto':API.goTo(d.id);toast('Fuiste a '+roomName(d.id));maybeOpenShopRoom(d.id);break;
+    case 'mapZoomIn':changeMapZoom(.1);break;
+    case 'mapZoomOut':changeMapZoom(-.1);break;
+    case 'mapCenter':centerMapOnPlayer();break;
+    case 'mapFullscreen':toggleMapFullscreen();break;
     case 'sneak':API.sneak();break;
     case 'openMerlin':startMerlinTrial(d.id);break;
     // Tanda 2: exploración avanzada.
