@@ -55,7 +55,11 @@
         gradient: Object.freeze({ ...hair.gradient }),
         facialHair: hair.facialHair
       }),
-      appearance: Object.freeze({ ...character.appearance })
+      appearance: Object.freeze({ ...character.appearance }),
+      wardrobe: Object.freeze({
+        presetId: character.wardrobe.presetId,
+        layers: Object.freeze({ ...character.wardrobe.layers, accessories: Object.freeze(character.wardrobe.layers.accessories.slice()) })
+      })
     });
   }
 

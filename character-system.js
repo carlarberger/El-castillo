@@ -57,6 +57,56 @@ const HAIR_COLOR_COUNT = 10;
 const EYE_COLOR_COUNT = 7;
 const LEGACY_EYE_VARIANT_MAX = 5;
 const FACIAL_HAIR_STYLES = ['none', 'walrus', 'shadow', 'goatee'];
+const MAX_SAVED_OUTFITS = 12;
+const WARDROBE_SLOTS = ['upper','lower','robe','cloak','footwear','neckwear','gloves','accessories'];
+const VALID_HOUSES = ['gryffindor','slytherin','ravenclaw','hufflepuff'];
+const HOUSE_UNIFORMS = Object.freeze({
+  gryffindor: Object.freeze({ primary: '#8f2430', accent: '#d9b64c', tie: '#9f2b36', label: 'Gryffindor' }),
+  slytherin: Object.freeze({ primary: '#174b39', accent: '#b8b8ad', tie: '#28634c', label: 'Slytherin' }),
+  ravenclaw: Object.freeze({ primary: '#24447b', accent: '#b58b3e', tie: '#31588e', label: 'Ravenclaw' }),
+  hufflepuff: Object.freeze({ primary: '#bd9226', accent: '#27231d', tie: '#c5a441', label: 'Hufflepuff' })
+});
+const WARDROBE_LAYER_CATALOG = Object.freeze([
+  { id: 'camisa_blanca', label: 'Camisa blanca', slot: 'upper' },
+  { id: 'jersey_casa', label: 'Jersey de casa', slot: 'upper' },
+  { id: 'pantalon_uniforme', label: 'Pantalón de uniforme', slot: 'lower' },
+  { id: 'falda_uniforme', label: 'Falda de uniforme', slot: 'lower' },
+  { id: 'pantalon_informal', label: 'Pantalón informal', slot: 'lower' },
+  { id: 'leggings_invierno', label: 'Mallas térmicas', slot: 'lower' },
+  { id: 'tunica_casa', label: 'Túnica de casa', slot: 'robe' },
+  { id: 'tunica_formal', label: 'Túnica ceremonial', slot: 'robe' },
+  { id: 'tunica_gala', label: 'Túnicas de Gala', slot: 'robe', cosmeticId: 'tunica_gala' },
+  { id: 'capa_casa', label: 'Capa de casa', slot: 'cloak' },
+  { id: 'capa_invierno', label: 'Capa de invierno', slot: 'cloak' },
+  { id: 'zapatos_negros', label: 'Zapatos negros', slot: 'footwear' },
+  { id: 'zapatos_formales', label: 'Zapatos formales', slot: 'footwear' },
+  { id: 'botas_invierno', label: 'Botas de invierno', slot: 'footwear' },
+  { id: 'corbata_casa', label: 'Corbata de casa', slot: 'neckwear' },
+  { id: 'bufanda_casa', label: 'Bufanda de casa', slot: 'neckwear' },
+  { id: 'bufanda_weasley', label: 'Bufanda Weasley', slot: 'neckwear', cosmeticId: 'bufanda_weasley' },
+  { id: 'bufanda_cedric', label: 'Bufanda de Hufflepuff', slot: 'neckwear', cosmeticId: 'bufanda_cedric' },
+  { id: 'panuelo_pansy', label: 'Pañuelo de Slytherin', slot: 'neckwear', cosmeticId: 'panuelo_pansy' },
+  { id: 'guantes_uniforme', label: 'Guantes de uniforme', slot: 'gloves' },
+  { id: 'guantes_neville', label: 'Guantes de Herbología', slot: 'gloves', cosmeticId: 'guantes_neville' },
+  { id: 'guantes_oliver', label: 'Guantes de Quidditch', slot: 'gloves', cosmeticId: 'guantes_oliver' },
+  { id: 'gafas_harry', label: 'Gafas redondas', slot: 'accessories', cosmeticId: 'gafas_harry' },
+  { id: 'gafas_luna', label: 'Gafas de Luna', slot: 'accessories', cosmeticId: 'gafas_luna' },
+  { id: 'gafas_tonks', label: 'Gafas de Tonks', slot: 'accessories', cosmeticId: 'gafas_tonks' },
+  { id: 'sombrero_ginny', label: 'Sombrero de Gryffindor', slot: 'accessories', cosmeticId: 'sombrero_ginny' },
+  { id: 'broche_draco', label: 'Broche de Draco', slot: 'accessories', cosmeticId: 'broche_draco' },
+  { id: 'pluma_cho', label: 'Pluma de Ravenclaw', slot: 'accessories', cosmeticId: 'pluma_cho' },
+  { id: 'libro_hermione', label: 'Libro encantado', slot: 'accessories', cosmeticId: 'libro_hermione' },
+  { id: 'insignia_esfinge', label: 'Insignia de la Esfinge', slot: 'accessories', cosmeticId: 'insignia_esfinge' },
+  { id: 'insignia_hipogrifo', label: 'Insignia del Hipogrifo', slot: 'accessories', cosmeticId: 'insignia_hipogrifo' },
+  { id: 'insignia_dragon', label: 'Insignia del Dragón', slot: 'accessories', cosmeticId: 'insignia_dragon' }
+]);
+const OUTFIT_PRESETS = Object.freeze([
+  Object.freeze({ id: 'uniforme_habitual', name: 'Uniforme habitual', clothingIndex: 0, layers: Object.freeze({ upper: 'camisa_blanca', lower: 'pantalon_uniforme', robe: 'tunica_casa', cloak: null, footwear: 'zapatos_negros', neckwear: 'corbata_casa', gloves: 'guantes_uniforme', accessories: [] }) }),
+  Object.freeze({ id: 'atuendo_informal', name: 'Atuendo informal', clothingIndex: 1, layers: Object.freeze({ upper: 'jersey_casa', lower: 'pantalon_informal', robe: null, cloak: null, footwear: 'zapatos_negros', neckwear: null, gloves: null, accessories: [] }) }),
+  Object.freeze({ id: 'atuendo_ceremonial', name: 'Atuendo ceremonial', clothingIndex: 2, layers: Object.freeze({ upper: 'camisa_blanca', lower: 'pantalon_uniforme', robe: 'tunica_formal', cloak: null, footwear: 'zapatos_formales', neckwear: 'corbata_casa', gloves: null, accessories: [] }) }),
+  Object.freeze({ id: 'ropa_invierno', name: 'Ropa de invierno', clothingIndex: 3, layers: Object.freeze({ upper: 'jersey_casa', lower: 'leggings_invierno', robe: 'tunica_casa', cloak: 'capa_invierno', footwear: 'botas_invierno', neckwear: 'bufanda_casa', gloves: 'guantes_uniforme', accessories: [] }) }),
+  Object.freeze({ id: 'conjunto_personalizado', name: 'Conjunto personalizado', clothingIndex: 0, layers: Object.freeze({ upper: 'camisa_blanca', lower: 'pantalon_uniforme', robe: 'tunica_casa', cloak: null, footwear: 'zapatos_negros', neckwear: 'corbata_casa', gloves: null, accessories: [] }) })
+]);
 
 function isRecord(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -233,6 +283,124 @@ function normalizeCompanions(user, companionSource) {
   return { maxActive: MAX_ACTIVE_COMPANIONS, collection, activeIds };
 }
 
+function outfitPreset(id) { return OUTFIT_PRESETS.find(preset => preset.id === id) || OUTFIT_PRESETS[0]; }
+function cosmeticIdsFromLayers(layers) {
+  const ids = [];
+  for (const [slot, value] of Object.entries(layers || {})) {
+    const values = slot === 'accessories' ? value : [value];
+    for (const id of Array.isArray(values) ? values : []) {
+      const item = WARDROBE_LAYER_CATALOG.find(entry => entry.id === id);
+      if (item && item.cosmeticId && !ids.includes(item.cosmeticId)) ids.push(item.cosmeticId);
+    }
+  }
+  return ids;
+}
+function layerCompatibilityErrors(layers) {
+  const errors = [];
+  const accessories = Array.isArray(layers && layers.accessories) ? layers.accessories : [];
+  if (layers && layers.robe === 'tunica_formal' && layers.cloak) errors.push('La túnica ceremonial no se combina con una capa exterior');
+  if (accessories.includes('libro_hermione') && accessories.includes('pluma_cho')) errors.push('El libro y la pluma ocupan la misma mano');
+  return errors;
+}
+function normalizeWardrobeLayers(input, unlockedCosmetics = [], presetId = 'uniforme_habitual') {
+  const source = isRecord(input) ? input : {};
+  const defaults = outfitPreset(presetId).layers;
+  const unlocked = new Set(cleanIds(unlockedCosmetics));
+  const available = item => !!item && (!item.cosmeticId || unlocked.has(item.cosmeticId));
+  const result = {};
+  for (const slot of WARDROBE_SLOTS) {
+    if (slot === 'accessories') continue;
+    const value = source[slot];
+    const item = typeof value === 'string' ? WARDROBE_LAYER_CATALOG.find(entry => entry.id === value && entry.slot === slot) : null;
+    const fallback = defaults[slot];
+    const defaultItem = fallback && WARDROBE_LAYER_CATALOG.find(entry => entry.id === fallback && entry.slot === slot);
+    result[slot] = available(item) ? item.id : available(defaultItem) ? defaultItem.id : null;
+  }
+  const accessoryInput = Array.isArray(source.accessories) ? source.accessories : defaults.accessories;
+  result.accessories = cleanIds(accessoryInput, 3).filter(id => {
+    const item = WARDROBE_LAYER_CATALOG.find(entry => entry.id === id && entry.slot === 'accessories');
+    return available(item);
+  });
+  if (layerCompatibilityErrors(result).length) {
+    if (result.robe === 'tunica_formal') result.cloak = null;
+    if (result.accessories.includes('libro_hermione') && result.accessories.includes('pluma_cho')) result.accessories = result.accessories.filter(id => id !== 'pluma_cho');
+  }
+  return result;
+}
+function validateWardrobeLayers(layers, unlockedCosmetics = []) {
+  const errors = [];
+  if (!isRecord(layers)) return { valid: false, errors: ['layers debe ser un objeto'] };
+  for (const key of Object.keys(layers)) if (!WARDROBE_SLOTS.includes(key)) errors.push(`slot de vestimenta desconocido: ${key}`);
+  const unlocked = new Set(cleanIds(unlockedCosmetics));
+  for (const slot of WARDROBE_SLOTS) {
+    const value = layers[slot];
+    if (slot === 'accessories') {
+      if (!Array.isArray(value)) { errors.push('layers.accessories debe ser un array'); continue; }
+      if (value.length > 3 || cleanIds(value, 4).length !== value.length) errors.push('layers.accessories supera el límite o contiene ids repetidos');
+      for (const id of value) {
+        const item = WARDROBE_LAYER_CATALOG.find(entry => entry.id === id && entry.slot === slot);
+        if (!item) errors.push(`accesorio de vestimenta inválido: ${String(id).slice(0, 48)}`);
+        else if (item.cosmeticId && !unlocked.has(item.cosmeticId)) errors.push(`cosmético no desbloqueado: ${item.cosmeticId}`);
+      }
+      continue;
+    }
+    if (value == null) continue;
+    if (typeof value !== 'string') { errors.push(`layers.${slot} inválido`); continue; }
+    const item = WARDROBE_LAYER_CATALOG.find(entry => entry.id === value && entry.slot === slot);
+    if (!item) errors.push(`prenda incompatible con slot ${slot}`);
+    else if (item.cosmeticId && !unlocked.has(item.cosmeticId)) errors.push(`cosmético no desbloqueado: ${item.cosmeticId}`);
+  }
+  if (WARDROBE_SLOTS.every(slot => Object.hasOwn(layers, slot))) errors.push(...layerCompatibilityErrors(layers));
+  else errors.push('layers debe declarar todos los slots');
+  return { valid: errors.length === 0, errors };
+}
+function normalizeOutfit(input, options = {}) {
+  const source = isRecord(input) ? input : {};
+  const presetId = enumValue(source.presetId, OUTFIT_PRESETS.map(preset => preset.id), 'conjunto_personalizado');
+  const unlocked = cleanIds(options.unlockedCosmetics || []);
+  const name = typeof source.name === 'string' ? source.name.replace(/[<>]/g, '').trim().slice(0, 32) : '';
+  const id = safeId(source.id) || null;
+  const house = enumValue(source.house, VALID_HOUSES, enumValue(options.house, VALID_HOUSES, 'ravenclaw'));
+  const cosmetics = cleanIds(source.cosmetics, 16).filter(cosmetic => unlocked.includes(cosmetic));
+  const createdAt = Number(source.createdAt);
+  return {
+    id,
+    name: name || OUTFIT_PRESETS.find(preset => preset.id === presetId).name,
+    presetId,
+    house,
+    clothingIndex: boundedIndex(source.clothingIndex, outfitPreset(presetId).clothingIndex, 3),
+    layers: normalizeWardrobeLayers(source.layers, unlocked, presetId),
+    cosmetics,
+    createdAt: Number.isFinite(createdAt) && createdAt >= 0 ? Math.floor(createdAt) : 0
+  };
+}
+function validateOutfit(outfit, options = {}) {
+  const errors = [];
+  if (!isRecord(outfit)) return { valid: false, errors: ['outfit debe ser un objeto'] };
+  if (outfit.id != null && !safeId(outfit.id)) errors.push('id de conjunto inválido');
+  if (typeof outfit.name !== 'string' || !outfit.name.trim() || outfit.name.length > 32 || /[<>]/.test(outfit.name)) errors.push('nombre del conjunto inválido');
+  if (!OUTFIT_PRESETS.some(preset => preset.id === outfit.presetId)) errors.push('preset de conjunto inválido');
+  if (!VALID_HOUSES.includes(outfit.house)) errors.push('casa del conjunto inválida');
+  if (options.house && outfit.house !== options.house) errors.push('el conjunto debe respetar la casa del personaje');
+  const layers = validateWardrobeLayers(outfit.layers, options.unlockedCosmetics || []);
+  errors.push(...layers.errors);
+  if (!Array.isArray(outfit.cosmetics) || outfit.cosmetics.length > 16) errors.push('outfit.cosmetics inválido o supera el límite');
+  else if (cleanIds(outfit.cosmetics, 17).length !== outfit.cosmetics.length || outfit.cosmetics.some(id => !cleanIds(options.unlockedCosmetics).includes(id))) errors.push('outfit.cosmetics solo puede incluir cosméticos desbloqueados y únicos');
+  if (!Number.isInteger(outfit.clothingIndex) || outfit.clothingIndex < 0 || outfit.clothingIndex > 3) errors.push('índice de vestimenta del conjunto fuera de rango');
+  if (outfit.createdAt != null && (!Number.isFinite(Number(outfit.createdAt)) || Number(outfit.createdAt) < 0)) errors.push('fecha del conjunto inválida');
+  return { valid: errors.length === 0, errors };
+}
+function normalizeSavedOutfits(input, options = {}) {
+  if (!Array.isArray(input)) return [];
+  const saved = [], seen = new Set();
+  for (const value of input.slice(0, MAX_SAVED_OUTFITS * 2)) {
+    const outfit = normalizeOutfit(value, options);
+    if (!outfit.id || seen.has(outfit.id)) continue;
+    seen.add(outfit.id); saved.push(outfit);
+    if (saved.length >= MAX_SAVED_OUTFITS) break;
+  }
+  return saved;
+}
 function normalizeCharacterSystem(user, options = {}) {
   const legacyLook = isRecord(user.look) ? user.look : {};
   const currentSystem = isRecord(user.characterSystem) ? user.characterSystem : {};
@@ -244,8 +412,12 @@ function normalizeCharacterSystem(user, options = {}) {
   const legacyOutfits = isRecord(legacyWardrobe.outfits) ? legacyWardrobe.outfits : {};
   const unlocked = cleanIds(user.unlockedCosmetics);
   const equipped = cleanIds(user.equippedCosmetics).filter(id => unlocked.includes(id));
-  const ownedOutfits = cleanIds(options.ownedOutfits || legacyOutfits.owned);
+  const savedOutfits = normalizeSavedOutfits(legacyOutfits.saved, { unlockedCosmetics: unlocked, house: user.house });
+  const requestedOwnedOutfits = Array.isArray(options.ownedOutfits) ? options.ownedOutfits : Array.isArray(legacyOutfits.owned) ? legacyOutfits.owned : [];
+  const ownedOutfits = cleanIds([...requestedOwnedOutfits, ...savedOutfits.map(outfit => outfit.id)], MAX_SAVED_OUTFITS);
   const activeOutfit = safeId(legacyOutfits.activeId);
+  const wardrobePresetId = enumValue(legacyWardrobe.presetId, OUTFIT_PRESETS.map(preset => preset.id), 'uniforme_habitual');
+  const wardrobeLayers = normalizeWardrobeLayers(legacyWardrobe.layers, unlocked, wardrobePresetId);
   const wand = isRecord(user.wand) ? cloneRecord(user.wand, 32) : null;
   if (wand) {
     if (wand.core != null) wand.core = safeId(String(wand.core)) || null;
@@ -272,7 +444,7 @@ function normalizeCharacterSystem(user, options = {}) {
     face,
     hair,
     appearance: { pacifier: typeof legacyLook.pacifier === 'boolean' ? legacyLook.pacifier : currentAppearance.pacifier === true, skinTone: body.skin, clothingStyle: body.baseClothing, accessory: safeId(currentAppearance.accessory) || null },
-    wardrobe: { unlocked, equipped, outfits: { owned: ownedOutfits, activeId: activeOutfit && ownedOutfits.includes(activeOutfit) ? activeOutfit : null } },
+    wardrobe: { unlocked, equipped, presetId: wardrobePresetId, layers: wardrobeLayers, outfits: { owned: ownedOutfits, activeId: activeOutfit && ownedOutfits.includes(activeOutfit) ? activeOutfit : null, saved: savedOutfits } },
     equipment: { wand, title: user.title == null ? null : safeId(String(user.title)) || null },
     inventory: { items, cards, bestiary },
     companions: normalizeCompanions(normalizedUser, options.companions)
@@ -359,9 +531,27 @@ function validateCharacterSystem(data) {
   if (!Array.isArray(wardrobe.unlocked)) errors.push('wardrobe.unlocked debe ser un array');
   if (!Array.isArray(wardrobe.equipped)) errors.push('wardrobe.equipped debe ser un array');
   else if (cleanIds(wardrobe.equipped).some(id => !unlocked.includes(id))) errors.push('wardrobe.equipped solo puede incluir prendas desbloqueadas');
+  if (!OUTFIT_PRESETS.some(preset => preset.id === wardrobe.presetId)) errors.push('wardrobe.presetId inválido');
+  const layersValidation = validateWardrobeLayers(wardrobe.layers, unlocked);
+  errors.push(...layersValidation.errors.map(error => `wardrobe.${error}`));
   const outfits = isRecord(wardrobe.outfits) ? wardrobe.outfits : {};
-  const ownedOutfits = cleanIds(outfits.owned);
+  const ownedOutfits = cleanIds(outfits.owned, MAX_SAVED_OUTFITS + 1);
   if (!Array.isArray(outfits.owned)) errors.push('wardrobe.outfits.owned debe ser un array');
+  else if (ownedOutfits.length !== outfits.owned.length || outfits.owned.length > MAX_SAVED_OUTFITS) errors.push('wardrobe.outfits.owned contiene ids inválidos o supera el límite');
+  if (!Array.isArray(outfits.saved)) errors.push('wardrobe.outfits.saved debe ser un array');
+  else {
+    if (outfits.saved.length > MAX_SAVED_OUTFITS) errors.push('wardrobe.outfits.saved supera el límite');
+    const savedIds = new Set();
+    for (const outfit of outfits.saved) {
+      const result = validateOutfit(outfit, { unlockedCosmetics: unlocked });
+      errors.push(...result.errors.map(error => `outfit: ${error}`));
+      if (isRecord(outfit) && safeId(outfit.id)) {
+        if (savedIds.has(outfit.id)) errors.push('wardrobe.outfits.saved contiene ids duplicados');
+        savedIds.add(outfit.id);
+        if (!ownedOutfits.includes(outfit.id)) errors.push('el conjunto guardado no pertenece al guardarropa');
+      }
+    }
+  }
   if (outfits.activeId != null && !ownedOutfits.includes(outfits.activeId)) errors.push('activeId debe pertenecer a los conjuntos desbloqueados');
   const equipment = isRecord(data.equipment) ? data.equipment : {};
   if (equipment.wand != null && !isRecord(equipment.wand)) errors.push('equipment.wand debe ser un objeto o null');
@@ -441,8 +631,11 @@ const CharacterSystem = {
   CHARACTER_SYSTEM_VERSION, MAX_ACTIVE_COMPANIONS, MAX_COLLECTION_ITEMS,
   BODY_BASES, BODY_PRESETS, FACE_BASES, FACE_EXPRESSIONS, EYE_SHAPES,
   EYEBROW_SHAPES, MAGICAL_MARKS, BANGS_TYPES, HAIR_CATEGORIES,
-  HAIR_STYLE_CATALOG, FACIAL_HAIR_STYLES, normalizeCharacterSystem, normalizeUser, migrateUser,
-  applyBodyPreset, validateCharacterSystem, validateUser, toLegacyUser
+  HAIR_STYLE_CATALOG, FACIAL_HAIR_STYLES, MAX_SAVED_OUTFITS, WARDROBE_SLOTS,
+  VALID_HOUSES, HOUSE_UNIFORMS, WARDROBE_LAYER_CATALOG, OUTFIT_PRESETS,
+  normalizeWardrobeLayers, validateWardrobeLayers, normalizeOutfit, validateOutfit,
+  cosmeticIdsFromLayers, normalizeCharacterSystem, normalizeUser, migrateUser, applyBodyPreset,
+  validateCharacterSystem, validateUser, toLegacyUser
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = CharacterSystem;
 if (typeof globalThis !== 'undefined') globalThis.CharacterSystem = CharacterSystem;

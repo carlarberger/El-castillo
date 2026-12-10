@@ -3384,7 +3384,18 @@ function mergeServerAuthority(serverUser, incomingUser) {
   out.characterSystemVersion = Number(serverUser.characterSystemVersion) || Number(incomingUser.characterSystemVersion) || CharacterSystem.CHARACTER_SYSTEM_VERSION;
   out.characterSystem = {
     ...incomingCharacter,
-    wardrobe: { ...incomingWardrobe, outfits: { ...incomingOutfits, owned: Array.isArray(serverOutfits.owned) ? serverOutfits.owned : [] } },
+    wardrobe: {
+      ...serverWardrobe,
+      ...incomingWardrobe,
+      layers: serverWardrobe.layers || incomingWardrobe.layers,
+      presetId: serverWardrobe.presetId || incomingWardrobe.presetId,
+      outfits: {
+        ...incomingOutfits,
+        owned: Array.isArray(serverOutfits.owned) ? serverOutfits.owned : [],
+        saved: Array.isArray(serverOutfits.saved) ? serverOutfits.saved : [],
+        activeId: serverOutfits.activeId || null
+      }
+    },
     companions: { ...incomingCompanions, collection: Array.isArray(serverCompanions.collection) ? serverCompanions.collection : [] }
   };
   // Contador de repeticiones de la ceremonia: solo crece (anti-abuso).
@@ -6961,6 +6972,91 @@ io.on('connection', async (socket) => {
         socket.emit('profile:update', profileSummary(u));
       } catch (err) {
         console.error('Error equipando prenda:', err.message);
+      }
+    });
+
+    const wardrobeUpdatePayload = (u, extra = {}) => ({
+      ...profileSummary(u),
+      wardrobe: u.characterSystem && u.characterSystem.wardrobe,
+      look: u.look || {},
+      equippedCosmetics: u.equippedCosmetics || [],
+      ...extra
+    });
+    socket.on('wardrobe:saveOutfit', async (data, ack) => {
+      const reply = value => { if (typeof ack === 'function') ack(value); };
+      try {
+        const u = profileUser();
+        if (!u || u.is_npc) return reply({ ok: false, error: 'Inicia sesión con un personaje para guardar conjuntos.' });
+        const currentHouse = CharacterSystem.VALID_HOUSES.includes(u.house) ? u.house : 'ravenclaw';
+        const unlocked = cleanCosmeticIds(u.unlockedCosmetics).filter(id => !!COSMETICS[id]);
+        const draft = data && data.outfit;
+        const validation = CharacterSystem.validateOutfit(draft, { unlockedCosmetics: unlocked, house: currentHouse });
+        if (!validation.valid) return reply({ ok: false, error: validation.errors.join('. ') });
+        const current = CharacterSystem.normalizeUser(u).characterSystem;
+        const saved = current.wardrobe.outfits.saved.slice();
+        if (saved.length >= CharacterSystem.MAX_SAVED_OUTFITS) return reply({ ok: false, error: `El guardarropa admite hasta ${CharacterSystem.MAX_SAVED_OUTFITS} conjuntos guardados.` });
+        const outfit = CharacterSystem.normalizeOutfit({ ...draft, id: `outfit_${crypto.randomUUID()}`, createdAt: Date.now() }, { unlockedCosmetics: unlocked, house: currentHouse });
+        const checked = CharacterSystem.validateOutfit(outfit, { unlockedCosmetics: unlocked, house: currentHouse });
+        if (!checked.valid) return reply({ ok: false, error: checked.errors.join('. ') });
+        saved.push(outfit);
+        const wardrobe = {
+          ...current.wardrobe,
+          outfits: { ...current.wardrobe.outfits, owned: saved.map(item => item.id), saved }
+        };
+        Object.assign(u, CharacterSystem.toLegacyUser({ ...u, characterSystemVersion: 2, characterSystem: { ...current, wardrobe } }));
+        await saveState(memoryState);
+        const payload = wardrobeUpdatePayload(u, { wardrobe: u.characterSystem.wardrobe, outfit });
+        socket.emit('profile:update', payload);
+        reply({ ok: true, outfit, wardrobe: u.characterSystem.wardrobe, look: u.look, equippedCosmetics: u.equippedCosmetics });
+      } catch (err) {
+        console.error('Error guardando conjunto:', err.message);
+        reply({ ok: false, error: 'No se pudo guardar el conjunto.' });
+      }
+    });
+    socket.on('wardrobe:applyOutfit', async (data, ack) => {
+      const reply = value => { if (typeof ack === 'function') ack(value); };
+      try {
+        const u = profileUser();
+        if (!u || u.is_npc) return reply({ ok: false, error: 'Inicia sesión con un personaje para aplicar conjuntos.' });
+        const currentHouse = CharacterSystem.VALID_HOUSES.includes(u.house) ? u.house : 'ravenclaw';
+        const unlocked = cleanCosmeticIds(u.unlockedCosmetics).filter(id => !!COSMETICS[id]);
+        const current = CharacterSystem.normalizeUser(u).characterSystem;
+        const outfitId = data && String(data.outfitId || data.id || '');
+        const stored = outfitId && current.wardrobe.outfits.saved.find(item => item.id === outfitId);
+        let outfit;
+        if (stored) {
+          if (stored.house !== currentHouse) return reply({ ok: false, error: 'Ese conjunto corresponde a otra casa.' });
+          outfit = stored;
+        } else {
+          const preset = CharacterSystem.OUTFIT_PRESETS.find(item => item.id === (data && data.presetId));
+          if (!preset) return reply({ ok: false, error: 'El conjunto no está guardado ni pertenece al catálogo.' });
+          const draft = {
+            name: preset.name, presetId: preset.id, house: currentHouse,
+            clothingIndex: preset.clothingIndex,
+            layers: data && data.layers ? data.layers : preset.layers,
+            cosmetics: data && Array.isArray(data.cosmetics) ? data.cosmetics : []
+          };
+          const validation = CharacterSystem.validateOutfit(draft, { unlockedCosmetics: unlocked, house: currentHouse });
+          if (!validation.valid) return reply({ ok: false, error: validation.errors.join('. ') });
+          outfit = CharacterSystem.normalizeOutfit(draft, { unlockedCosmetics: unlocked, house: currentHouse });
+        }
+        const wardrobe = {
+          ...current.wardrobe,
+          presetId: outfit.presetId,
+          layers: outfit.layers,
+          outfits: { ...current.wardrobe.outfits, activeId: stored ? stored.id : null }
+        };
+        const selectedCosmetics = cleanCosmeticIds([...outfit.cosmetics, ...CharacterSystem.cosmeticIdsFromLayers(outfit.layers)])
+          .filter(id => unlocked.includes(id));
+        const nextUser = { ...u, look: { ...(u.look || {}), clothing: outfit.clothingIndex }, equippedCosmetics: selectedCosmetics, characterSystemVersion: 2, characterSystem: { ...current, body: { ...current.body, baseClothing: outfit.clothingIndex }, wardrobe } };
+        Object.assign(u, CharacterSystem.toLegacyUser(nextUser));
+        await saveState(memoryState);
+        const payload = wardrobeUpdatePayload(u, { wardrobe: u.characterSystem.wardrobe });
+        socket.emit('profile:update', payload);
+        reply({ ok: true, wardrobe: u.characterSystem.wardrobe, look: u.look, equippedCosmetics: u.equippedCosmetics });
+      } catch (err) {
+        console.error('Error aplicando conjunto:', err.message);
+        reply({ ok: false, error: 'No se pudo aplicar el conjunto.' });
       }
     });
 

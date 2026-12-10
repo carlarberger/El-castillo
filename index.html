@@ -7,6 +7,7 @@
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
 <script>window.io=window.io||function(){const c=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('el_castillo_v2'):null,h={};if(c)c.onmessage=e=>{if(e.data&&h[e.data.ev])h[e.data.ev](e.data.p)};return{on(ev,fn){h[ev]=fn},emit(ev,p){if(c)c.postMessage({ev,p})}}}</script>
 <script src="/character-system.js"></script>
+<script src="/wardrobe-editor.js"></script>
 <script src="/character-viewer.js"></script>
 <script src="/character-editor.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3949,6 +3950,7 @@ function hideCanonEventBanner(){
   clearTimeout(canonEventTimer);
 }
 let mgClean=null;
+let wardrobeEditorInstance=null;
 let profile3DGeneration=0;
 const profile3DCleanups=new Set();
 let profile3DPose='neutral';
@@ -3968,11 +3970,13 @@ function resetProfile3DTo2D(){
   });
 }
 function openModal(html,wide,cls,overlayCls){
+  if(wardrobeEditorInstance){wardrobeEditorInstance.destroy();wardrobeEditorInstance=null;}
   cleanupProfile3D();
   if(mgClean){mgClean();mgClean=null}
   const m=$('modalRoot');m.hidden=false;m.innerHTML=`<div class="modal ${overlayCls||''}" data-do="modalBg"><div class="panel ${wide?'wide':''} ${cls||''}" role="dialog" aria-modal="true">${html}</div></div>`;
 }
 function closeModal(){
+  if(wardrobeEditorInstance){wardrobeEditorInstance.destroy();wardrobeEditorInstance=null;}
   cleanupProfile3D();
   if(mgClean){mgClean();mgClean=null}
   socialModalOpen=false;
@@ -5300,11 +5304,16 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     const houseColors={gryffindor:['#8f2430','#d9b64c'],slytherin:['#174b39','#b8b8ad'],ravenclaw:['#24447b','#b58b3e'],hufflepuff:['#bd9226','#27231d']};
     const houseIcons={gryffindor:'🦁',slytherin:'🐍',ravenclaw:'🦅',hufflepuff:'🦡'};
     const [houseRobe,houseAccent]=houseColors[user.house]||['#33436d','#d8bf7b'];
-    const equipped=Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[];
-    const gala=equipped.includes('tunica_gala'),weasleyScarf=equipped.includes('bufanda_weasley');
-    const robeColor=gala?'#342e49':houseRobe,scarfColor=weasleyScarf?'#b33336':houseRobe,scarfAccent=weasleyScarf?'#e9c669':houseAccent;
     const character=window.CharacterViewer.toViewerProfile(user,profile3DPose),pose=character.pose,look=character.legacyLook;
-    const body=character.body,face=character.face,hair=character.hair;
+    const body=character.body,face=character.face,hair=character.hair,wardrobe=character.wardrobe,layers=character.wardrobe.layers;
+    const equipped=[...new Set([...(Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[]),...layers.accessories])];
+    const gala=equipped.includes('tunica_gala')||layers.robe==='tunica_formal'||layers.robe==='tunica_gala';
+    const weasleyScarf=layers.neckwear==='bufanda_weasley'||equipped.includes('bufanda_weasley');
+    const robeColor=!layers.robe?'#4b4352':gala?'#342e49':houseRobe;
+    const scarfColor=weasleyScarf?'#b33336':layers.neckwear==='bufanda_cedric'?'#bd9226':layers.neckwear==='panuelo_pansy'?'#285642':houseRobe;
+    const scarfAccent=weasleyScarf?'#e9c669':houseAccent;
+    const scarfEnabled=['bufanda_casa','bufanda_weasley','bufanda_cedric','panuelo_pansy'].includes(layers.neckwear);
+    const tieEnabled=layers.neckwear==='corbata_casa';
     root.scale.set(.92+body.build*.0016,.92+body.height*.0016,.92+body.build*.0016);
     const skin=SKIN[body.skin]||'#e8b98f',hairColor=HAIR_COLORS[hair.color]||'#2b201b',eyeColor=EYE_COLORS[face.eyeColor]||'#3a2a1d';
     const hairStyle=hair.styleIndex;
@@ -5327,20 +5336,31 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
 
     // Botas, piernas y túnica con silueta suave, remates dorados y la paleta de su casa.
     const legScale=.78+body.legThickness*.0044;
-    const leftLeg=capsule(root,'#292631',.105,.34,[-.17,-.83,.01]);leftLeg.scale.x=legScale;
-    const rightLeg=capsule(root,'#292631',.105,.34,[.17,-.83,.01]);rightLeg.scale.x=legScale;
-    orb(root,'#231f29',[-.18,-1.08,.08],[.17*legScale,.11,.23]);orb(root,'#231f29',[.18,-1.08,.08],[.17*legScale,.11,.23]);
-    const robe=add(root,new THREE.CylinderGeometry(.31,.53,.96,36,1,false),mat(robeColor),[0,-.11,0]);
+    const shoeColor=layers.footwear==='botas_invierno'?'#684b36':layers.footwear==='zapatos_formales'?'#17171e':'#292631';
+    const trousersColor=layers.lower==='leggings_invierno'?'#394252':layers.lower==='pantalon_informal'?'#4d4553':'#353440';
+    capsule(root,trousersColor,.13,.4,[-.17,-.62,.005]);capsule(root,trousersColor,.13,.4,[.17,-.62,.005]);
+    const leftLeg=capsule(root,shoeColor,.105,.34,[-.17,-.83,.01]);leftLeg.scale.x=legScale;
+    const rightLeg=capsule(root,shoeColor,.105,.34,[.17,-.83,.01]);rightLeg.scale.x=legScale;
+    orb(root,shoeColor,[-.18,-1.08,.08],[.17*legScale,.11,.23]);orb(root,shoeColor,[.18,-1.08,.08],[.17*legScale,.11,.23]);
+    if(layers.cloak){
+      const cloakColor=layers.cloak==='capa_invierno'?'#35465b':houseRobe;
+      const cloak=add(root,new THREE.CylinderGeometry(.39,.57,1.12,28,1,false),mat(cloakColor,.88),[0,-.15,-.12]);cloak.scale.set(.96,1,.64);
+    }
+    if(layers.lower==='falda_uniforme')add(root,new THREE.CylinderGeometry(.24,.48,.45,28,1,true),mat('#34333d'),[0,-.54,.015]);
+    const innerColor=layers.upper==='jersey_casa'?houseRobe:'#4a454a';
+    const robe=add(root,new THREE.CylinderGeometry(.31,.53,.96,36,1,false),mat(layers.robe?robeColor:innerColor),[0,-.11,0]);
     robe.scale.set(.86+body.shoulders*.0028,.9+body.torso*.002,.92+body.build*.0018);
-    const hem=add(root,new THREE.CylinderGeometry(.52,.54,.055,36),mat(gala?'#c5a35c':houseAccent,.52,.24),[0,-.59,0]);
-    hem.scale.set(.82+body.hips*.003,1,.82+body.hips*.003);
+    if(layers.robe){
+      const hem=add(root,new THREE.CylinderGeometry(.52,.54,.055,36),mat(gala?'#c5a35c':houseAccent,.52,.24),[0,-.59,0]);
+      hem.scale.set(.82+body.hips*.003,1,.82+body.hips*.003);
+    }
     const waistBand=add(root,new THREE.TorusGeometry(.31,.018,8,32),mat(houseAccent,.6,.12),[0,-.19,.01],[Math.PI/2,0,0]);
     waistBand.scale.set(.83+body.waist*.003,1,.83+body.waist*.003);
     // Cuello alto y camisa clara asomando sobre la túnica.
     add(root,new THREE.CylinderGeometry(.145,.17,.20,24),mat(skin),[0,.42,0]);
-    const shirt=add(root,new THREE.ConeGeometry(.19,.22,4),mat('#eadfc7'),[0,.31,.19],[Math.PI,0,Math.PI/4]);
-    // Banda frontal y botones esmaltados.
-    add(root,new THREE.BoxGeometry(.11,.72,.025),mat(gala?'#c8ad68':houseAccent,.42,.28),[0,-.06,.315]);
+    const shirt=add(root,new THREE.ConeGeometry(.19,.22,4),mat(layers.upper==='jersey_casa'?houseAccent:'#eadfc7'),[0,.31,.19],[Math.PI,0,Math.PI/4]);
+    // Banda de corbata opcional y botones esmaltados.
+    if(tieEnabled)add(root,new THREE.BoxGeometry(.11,.72,.025),mat(houseAccent,.42,.28),[0,-.06,.315]);
     for(let i=0;i<3;i++)orb(root,gala?'#f5d98b':houseAccent,[0,.23-i*.17,.34],[.025,.025,.018],mat(gala?'#f5d98b':houseAccent,.3,.4));
     // Insignia de casa en forma de escudo esmaltado.
     const shieldShape=new THREE.Shape();shieldShape.moveTo(-.09,.09);shieldShape.lineTo(.09,.09);shieldShape.lineTo(.075,-.04);shieldShape.lineTo(0,-.13);shieldShape.lineTo(-.075,-.04);shieldShape.closePath();
@@ -5351,7 +5371,8 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     const crestTexture=new THREE.CanvasTexture(crestCanvas);if(THREE.SRGBColorSpace)crestTexture.colorSpace=THREE.SRGBColorSpace;
     const crestSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:crestTexture,transparent:true,depthWrite:false}));crestSprite.position.set(.27,.045,.354);crestSprite.scale.set(.15,.15,1);root.add(crestSprite);
 
-    // Bufanda volumétrica, con anillo y franjas visibles al girar.
+    // Bufanda volumétrica opcional, con anillo y franjas visibles al girar.
+    if(scarfEnabled){
     const scarfMat=mat(scarfColor,.68),scarfTrim=mat(scarfAccent,.55,.08);
     add(root,new THREE.TorusGeometry(.245,.082,14,36),scarfMat,[0,.49,.055],[Math.PI/2,0,0]);
     add(root,new THREE.TorusGeometry(.235,.018,8,32),scarfTrim,[0,.49,.073],[Math.PI/2,0,0]);
@@ -5363,6 +5384,7 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     }
     add(root,new THREE.BoxGeometry(.13,.06,.12),scarfTrim,[-.13,-.085,.385]);
     add(root,new THREE.BoxGeometry(.13,.06,.12),scarfTrim,[.13,-.035,.385]);
+    }
 
     // Cabeza cartoon: volumen, orejas, ojos brillantes, cejas, nariz y sonrisa orientados a +Z.
     const head=new THREE.Group();head.position.set(0,.91,0);head.rotation.z=pose==='guardia' ? 0.035 : pose==='celebrando' ? 0.07 : 0.015;root.add(head);
@@ -5409,7 +5431,7 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     if(face.details.magicalMark!=='ninguna'){const markColor=mat('#f3d277',.4,.4);orb(head,'#f3d277',[0,.27,.29],[.025,.025,.012],markColor);}
 
     // Peinado legacy se proyecta al índice existente; los estilos v2 añaden forma y color sin modelo externo.
-    const bald=hair.styleId==='bald'||hairStyle===16,hat=hair.styleId==='cap'||hair.styleId==='beanie'||hairStyle===18||hairStyle===19;
+    const bald=hair.styleId==='bald'||hairStyle===16,hat=hair.styleId==='cap'||hair.styleId==='beanie'||hairStyle===18||hairStyle===19||equipped.includes('sombrero_ginny');
     const longStyle=hair.categories.includes('largos'),curlyStyle=hair.categories.includes('rizados'),braidedStyle=hair.categories.includes('trenzados');
     if(!bald){
       if(hairStyle!==17){
@@ -5459,7 +5481,7 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
       }
     }
     // Gafas de los cosméticos o del aspecto original; montura con puente y patillas.
-    const glasses=equipped.includes('gafas_harry')||equipped.includes('gafas_luna')||Number(look.eyes)===0||Number(look.eyes)===4;
+    const glasses=equipped.includes('gafas_harry')||equipped.includes('gafas_luna')||equipped.includes('gafas_tonks')||Number(look.eyes)===0||Number(look.eyes)===4;
     if(glasses){
       const frameColor=equipped.includes('gafas_luna')?0x7863bd:0x29242b,frame=mat(frameColor,.3,.45);
       [-.15,.15].forEach(x=>{
@@ -5472,11 +5494,12 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     // Brazos con hombros, codos, antebrazos y manos. El derecho sujeta una varita luminosa.
     const armScale=.78+body.armThickness*.0044;
     const armLeft=new THREE.Group();armLeft.position.set(-.36-body.shoulders*.00045,.28,.015);armLeft.scale.set(armScale,armScale,armScale);armLeft.rotation.z=pose==='guardia'?-2.35:pose==='celebrando'?-2.65:-.43;root.add(armLeft);
-    capsule(armLeft,robeColor,.105,.26,[0,-.17,0]);orb(armLeft,houseAccent,[0,-.36,.005],[.10,.10,.105]);capsule(armLeft,robeColor,.085,.26,[0,-.53,0]);orb(armLeft,skin,[0,-.73,.045],[.11,.12,.11]);
+    const handColor=layers.gloves?(layers.gloves==='guantes_oliver'?'#433a32':'#6b604e'):skin;
+    capsule(armLeft,robeColor,.105,.26,[0,-.17,0]);orb(armLeft,houseAccent,[0,-.36,.005],[.10,.10,.105]);capsule(armLeft,robeColor,.085,.26,[0,-.53,0]);orb(armLeft,handColor,[0,-.73,.045],[.11,.12,.11]);
     const armRight=new THREE.Group();armRight.position.set(.36+body.shoulders*.00045,.28,.02);armRight.scale.set(armScale,armScale,armScale);armRight.rotation.z=pose==='guardia'?2.0:pose==='celebrando'?2.55:.55;root.add(armRight);
     capsule(armRight,robeColor,.105,.27,[0,-.17,0]);orb(armRight,houseAccent,[0,-.36,.005],[.10,.10,.105]);capsule(armRight,robeColor,.085,.26,[0,-.53,0]);
     const holdingHand=new THREE.Group();holdingHand.position.set(0,-.72,.065);armRight.add(holdingHand);
-    orb(holdingHand,skin,[0,0,0],[.12,.12,.105]);
+    orb(holdingHand,handColor,[0,0,0],[.12,.12,.105]);
     const heldWand=new THREE.Group();heldWand.position.set(.015,-.03,.035);heldWand.rotation.z=pose==='guardia'?-1.05:pose==='celebrando'?-1.0:-.72;holdingHand.add(heldWand);
     const heldWood=mat(profileWoodColor(user.wand&&user.wand.wood),.4,.12);
     add(heldWand,new THREE.CylinderGeometry(.018,.033,.72,12),heldWood,[0,.34,0]);
@@ -5484,9 +5507,15 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     const heldGlow=new THREE.PointLight(0xffd978,1.8,1.8);heldGlow.position.set(0,.72,.03);heldWand.add(heldGlow);
     const animateMagic=time=>{const pulse=(Math.sin(time*3.1)+1)/2;heldGlow.intensity=1.2+pulse*1.7;heldTip.scale.setScalar(.86+pulse*.32);heldWand.rotation.y=Math.sin(time*1.15)*.045;};
 
-    if(equipped.includes('broche_draco')||gala){
-      const brooch=add(root,new THREE.OctahedronGeometry(.075,1),mat(equipped.includes('broche_draco')?0x65e0c2:0xf1d184,.22,.7),[-.22,.12,.37]);
-      const glint=new THREE.PointLight(equipped.includes('broche_draco')?0x65e0c2:0xffda75,.45,.7);glint.position.copy(brooch.position);root.add(glint);
+    if(equipped.includes('broche_draco')||gala||equipped.some(id=>id.startsWith('insignia_'))){
+      const badgeColor=equipped.includes('broche_draco')?0x65e0c2:gala?0xf1d184:0xffd65c;
+      const brooch=add(root,new THREE.OctahedronGeometry(.075,1),mat(badgeColor,.22,.7),[-.22,.12,.37]);
+      const glint=new THREE.PointLight(badgeColor,.45,.7);glint.position.copy(brooch.position);root.add(glint);
+    }
+    if(equipped.includes('pluma_cho'))capsule(root,'#d7e7f3',.018,.24,[.25,.22,.39],[0,0,-.42]);
+    if(equipped.includes('libro_hermione')){
+      const book=add(root,new THREE.BoxGeometry(.17,.21,.055),mat('#604b72',.72),[-.29,-.02,.38],[0,0,-.25]);
+      add(root,new THREE.BoxGeometry(.012,.18,.058),mat('#e8dfc6',.85),[-.29,-.02,.412],[0,0,-.25]);
     }
     const generationAtStart=generation;if(generationAtStart!==profile3DGeneration){disposeProfileScene(renderer,scene);if(renderer.domElement.parentNode)renderer.domElement.remove();pendingRenderer=null;pendingScene=null;return false;}
     activateProfile3D(THREE,container,renderer,root,scene,camera,animateMagic);pendingRenderer=null;pendingScene=null;return true;
@@ -5579,6 +5608,10 @@ function openParchmentProfile(user,isOwn=false,extraActions=''){
   const spells=profileSpellsHTML(user),allMemories=Array.isArray(user.memories)?user.memories.slice(-15).reverse():[];
   const titles=(user.unlockedTitles||[]).map(id=>TITLES[id]).filter(Boolean);
   const cosmetics=(user.unlockedCosmetics||[]).map(id=>COSMETICS[id]).filter(Boolean);
+  const wardrobeState=window.CharacterSystem.normalizeUser(user).characterSystem.wardrobe;
+  const activeOutfit=(wardrobeState.outfits.saved||[]).find(outfit=>outfit.id===wardrobeState.outfits.activeId);
+  const activePreset=window.CharacterSystem.OUTFIT_PRESETS.find(preset=>preset.id===wardrobeState.presetId);
+  const wardrobeReadOnly=`<p class="hint">Conjunto activo: ${esc(activeOutfit?activeOutfit.name:(activePreset||{}).name||'Uniforme habitual')} · ${(wardrobeState.outfits.saved||[]).length} conjuntos guardados.</p>`;
   const clubsHTML=P3_READY()?P3.clubs.map(c=>{const xp=clubXp(user,c.id),level=clubLevel(user,c.id),step=c.step||40;return `<div class="box"><strong>${c.icon} ${esc(c.name)} · Nv. ${level}</strong><div class="hint">${xp} XP · ${level>=c.maxLevel?'nivel máximo':`${step-(xp%step)} XP para subir`}</div></div>`;}).join(''):'<p class="muted">Clubes cargando…</p>';
   const cosmeticsHTML=cosmetics.length?cosmetics.map(c=>`<button class="chip ${(user.equippedCosmetics||[]).includes(c.id)?'on':''}" data-do="equipCosmetic" data-id="${c.id}" type="button" ${isOwn?'':'disabled'}>${c.icon||'🎁'} ${esc(c.name)}${(user.equippedCosmetics||[]).includes(c.id)?' ✓':''}</button>`).join(''):'<p class="muted">Aún no hay prendas desbloqueadas.</p>';
   const titlesHTML=titles.length?titles.map(t=>`<button class="chip ${user.title===t.id?'on':''}" data-do="equipTitle" data-id="${t.id}" type="button" ${isOwn?'':'disabled'}>${t.icon} ${esc(t.name)}${user.title===t.id?' ✓':''}</button>`).join(''):'<p class="muted">Aún no hay títulos equipables.</p>';
@@ -5596,11 +5629,26 @@ function openParchmentProfile(user,isOwn=false,extraActions=''){
     <section class="parchment-tab-panel active" data-profile-panel="personaje"><h3 class="parchment-section-title">🧙 PERSONAJE</h3><div class="parchment-dark-viewer"><div id="profileCharacter2D" class="profile-view-2d">${profileFlatAvatar(user)}</div><div id="profileCharacter3D" class="profile-3d-host" hidden></div></div><div class="parchment-viewer-actions"><button class="btn" id="profileCharacter3DButton" data-do="toggleProfile3D" data-id="${user.id}" data-view="character" data-profile-mode="2d" data-mode-label="🧊 VER EN 3D" data-host="profileCharacter3D" data-flat="profileCharacter2D" type="button">🧊 VER EN 3D</button><label class="profile-pose-picker"><span>POSE 3D</span><select id="profilePoseSelect" aria-label="Pose del personaje en el visor 3D"><option value="neutral" ${profile3DPose==='neutral'?'selected':''}>Neutral</option><option value="guardia" ${profile3DPose==='guardia'?'selected':''}>En guardia</option><option value="celebrando" ${profile3DPose==='celebrando'?'selected':''}>Celebrando</option></select></label>${isOwn?'<button class="btn gold" data-do="editChar" type="button">🎨 CAMBIAR AVATAR</button>':''}</div></section>
     <section class="parchment-tab-panel" data-profile-panel="magia"><h3 class="parchment-section-title">🪄 MAGIA Y VARITA</h3><h4 style="text-align:center;color:#372718">${esc(wandTitle.toLocaleUpperCase('es-CL'))}</h4><div class="parchment-dark-viewer"><div id="profileWand2D" class="profile-view-2d"><div class="parchment-wand-2d"><div class="parchment-wand-stick" style="${user.wand?`background:linear-gradient(90deg,${profileWoodColor(user.wand.wood)},#c18a4d,${profileWoodColor(user.wand.wood)})`:''}"></div></div></div><div id="profileWand3D" class="profile-3d-host" hidden></div></div><div class="parchment-viewer-actions">${user.wand?`<button class="btn" id="profileWand3DButton" data-do="toggleProfile3D" data-id="${user.id}" data-view="wand" data-profile-mode="2d" data-mode-label="🪄 GIRARLA EN 3D" data-host="profileWand3D" data-flat="profileWand2D" type="button">🪄 GIRARLA EN 3D</button>`:''}${isOwn&&user.wand&&(Number(user.wandRedos)||0)<1?'<button class="btn" data-do="retryWandCeremony" type="button">🔁 Repetir ceremonia</button>':''}${isOwn&&!user.wand?'<button class="btn gold" data-do="openWandCeremony" type="button">Conseguir varita</button>':''}</div><h4 class="parchment-section-title">HECHIZOS APRENDIDOS</h4><div class="parchment-chips">${spells}</div><div class="grid g2">${user.patronus?`<div class="box"><strong>✨ Patronus</strong><p>${esc((patronusForm(user.patronus)||{}).name||user.patronus)}</p></div>`:''}${user.animagus?`<div class="box"><strong>🐾 Forma Animaga</strong><p>${esc(((ANIMAGUS_FORMS.find(f=>f.id===user.animagus)||{}).name)||user.animagus)}</p></div>`:''}</div></section>
     <section class="parchment-tab-panel" data-profile-panel="eventos"><h3 class="parchment-section-title">🏅 EVENTOS E HITOS</h3><div class="box" style="display:flex;justify-content:space-between;align-items:center"><strong>Total de hitos registrados</strong><span style="border-radius:999px;background:#171728;color:#fff;padding:7px 13px;font-weight:800">${eventsCount}</span></div><div class="grid g2" style="margin-top:8px"><div class="box"><strong>🌿 Pruebas de Merlín</strong><p>${(user.merlinTrials||[]).length} completadas</p></div><div class="box"><strong>🌙 Lunas Demiguise</strong><p>${(user.demiguiseCollected||[]).length} encontradas</p></div><div class="box"><strong>🏆 Victorias de Quidditch</strong><p>${quidditchWins}</p></div><div class="box"><strong>💃 Bailes</strong><p>${Number(user.ballDances)||0}</p></div><div class="box"><strong>👻 Incursiones repelidas</strong><p>${Number(user.raidsRepelled)||0}</p></div><div class="box"><strong>✨ Hechizos aprendidos</strong><p>${(user.spells||[]).length}</p></div></div><div class="box" style="margin-top:8px"><strong>🎖️ Títulos equipables</strong><div class="parchment-chips">${titles.map(t=>`<span class="parchment-chip">${t.icon} ${esc(t.name)}</span>`).join('')||'<span class="muted">Sin títulos aún</span>'}</div></div></section>
-    <section class="parchment-tab-panel" data-profile-panel="expediente"><h3 class="parchment-section-title">📜 EXPEDIENTE</h3><div class="grid g2"><div class="box"><strong>🦁 Valentía</strong><p>${Number(user.attrValentia)||0}</p></div><div class="box"><strong>🕊️ Empatía</strong><p>${Number(user.attrEmpatia)||0}</p></div><div class="box"><strong>🦅 Sabiduría</strong><p>${Number(user.attrSabiduria)||0}</p></div></div><div class="box" style="margin-top:8px"><strong>🏅 Clubes extracurriculares</strong><div class="grid g2" style="margin-top:6px">${clubsHTML}</div></div><div class="box" style="margin-top:8px"><strong>👗 Guardarropa equipable</strong><div class="parchment-chips">${cosmeticsHTML}</div><div class="parchment-chips">${titlesHTML}</div></div><div class="box" style="margin-top:8px"><strong>🦅 Bestiario</strong><div class="parchment-chips">${bestiaryHTML}</div></div><div style="margin-top:8px">${encountersHTML(user)}</div><div class="grid g2" style="margin-top:8px">${profileYearSections}</div>${profileActions}</section>
+    <section class="parchment-tab-panel" data-profile-panel="expediente"><h3 class="parchment-section-title">📜 EXPEDIENTE</h3><div class="grid g2"><div class="box"><strong>🦁 Valentía</strong><p>${Number(user.attrValentia)||0}</p></div><div class="box"><strong>🕊️ Empatía</strong><p>${Number(user.attrEmpatia)||0}</p></div><div class="box"><strong>🦅 Sabiduría</strong><p>${Number(user.attrSabiduria)||0}</p></div></div><div class="box" style="margin-top:8px"><strong>🏅 Clubes extracurriculares</strong><div class="grid g2" style="margin-top:6px">${clubsHTML}</div></div><div class="box" style="margin-top:8px"><strong>👗 Vestimenta por capas y conjuntos</strong>${isOwn?'<div id="wardrobeEditorMount"></div>':wardrobeReadOnly}<h4>Cosméticos desbloqueados</h4><div class="parchment-chips">${cosmeticsHTML}</div><div class="parchment-chips">${titlesHTML}</div></div><div class="box" style="margin-top:8px"><strong>🦅 Bestiario</strong><div class="parchment-chips">${bestiaryHTML}</div></div><div style="margin-top:8px">${encountersHTML(user)}</div><div class="grid g2" style="margin-top:8px">${profileYearSections}</div>${profileActions}</section>
     <div class="parchment-bottom"><button class="btn profile-share-btn parchment-share-btn" data-do="shareParchmentProfile" data-id="${user.id}" type="button">COMPARTIR MI EXPEDIENTE</button></div>
     <div class="row" style="justify-content:center"><button class="btn" data-do="closeModal" type="button">Cerrar</button></div>
   </div>`;
   openModal(html,true,'parchment-modal');
+  if(isOwn&&window.WardrobeEditor){
+    wardrobeEditorInstance=window.WardrobeEditor.mount($('wardrobeEditorMount'),{
+      user,
+      onSave:outfit=>emitWardrobeAction('wardrobe:saveOutfit',{outfit}),
+      onApply:selection=>emitWardrobeAction('wardrobe:applyOutfit',selection)
+    });
+  }
+}
+function emitWardrobeAction(event,payload){
+  return new Promise(resolve=>{
+    let settled=false;
+    const finish=result=>{if(settled)return;settled=true;clearTimeout(timer);resolve(result||{ok:false,error:'El servidor no respondió.'});};
+    const timer=setTimeout(()=>finish({ok:false,error:'Tiempo de espera agotado; inténtalo de nuevo.'}),7000);
+    socket.emit(event,payload,finish);
+  });
 }
 function openMagicProfileModal(){
   const user=me();must(user,'Inicia sesión con tu personaje primero');
@@ -7796,6 +7844,8 @@ socket.on('profile:update',(data)=>{
     if(Array.isArray(data.unlockedTitles)) u.unlockedTitles=data.unlockedTitles;
     if(Array.isArray(data.unlockedCosmetics)) u.unlockedCosmetics=data.unlockedCosmetics;
     if(Array.isArray(data.equippedCosmetics)) u.equippedCosmetics=data.equippedCosmetics;
+    if(data.wardrobe&&u.characterSystem)u.characterSystem={...u.characterSystem,body:{...u.characterSystem.body,...(data.look?{baseClothing:Number(data.look.clothing)||0}:{})},wardrobe:data.wardrobe};
+    if(data.look)u.look=data.look;
     if(Array.isArray(data.bestiary)) u.bestiary=data.bestiary;
     if(Array.isArray(data.guidePages)) u.guidePages=data.guidePages;
     if(data.wand!==undefined) u.wand=data.wand;
@@ -7809,6 +7859,10 @@ socket.on('profile:update',(data)=>{
   const sheet=document.querySelector('.parchment-sheet');
   if(u&&sheet&&Number(sheet.dataset.profileId)===Number(u.id)){
     resetProfile3DTo2D();
+    if(data.wardrobe){
+      const character2D=$('profileCharacter2D');if(character2D)character2D.innerHTML=profileFlatAvatar(u);
+    }
+    if(wardrobeEditorInstance&&!data.outfit&&(data.wardrobe||Array.isArray(data.unlockedCosmetics)||Array.isArray(data.equippedCosmetics)))wardrobeEditorInstance.refresh(u);
     sheet.querySelectorAll('[data-do="equipCosmetic"]').forEach(button=>{
       const cosmetic=COSMETICS[button.dataset.id],equipped=(u.equippedCosmetics||[]).includes(button.dataset.id);
       button.classList.toggle('on',equipped);if(cosmetic)button.textContent=`${cosmetic.icon||'🎁'} ${cosmetic.name}${equipped?' ✓':''}`;

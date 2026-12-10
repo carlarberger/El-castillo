@@ -19,6 +19,7 @@ fs.writeFileSync(process.env.DB_FILE, JSON.stringify({
 }));
 
 const { server, io, getMemoryState, credentialsMatch, publicState } = require('../server');
+const CharacterSystem = require('../character-system');
 const { io: createClient } = require('socket.io-client');
 
 function emitAck(socket, event, payload) {
@@ -135,6 +136,46 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
     credential: 'test-verifier'
   });
   assert.equal(accepted.ok, true);
+  const uniform = CharacterSystem.OUTFIT_PRESETS.find(preset => preset.id === 'uniforme_habitual');
+  const invalidLockedOutfit = await emitAck(socket, 'wardrobe:saveOutfit', { outfit: {
+    name: 'Gafas ajenas', presetId: 'uniforme_habitual', house: 'gryffindor', clothingIndex: 0,
+    layers: { ...uniform.layers, accessories: ['gafas_harry'] }, cosmetics: ['gafas_harry']
+  } });
+  assert.equal(invalidLockedOutfit.ok, false, 'the server rejects cosmetics that are not unlocked by this account');
+  const incompatibleOutfit = await emitAck(socket, 'wardrobe:saveOutfit', { outfit: {
+    name: 'Capas incompatibles', presetId: 'atuendo_ceremonial', house: 'gryffindor', clothingIndex: 2,
+    layers: { ...uniform.layers, robe: 'tunica_formal', cloak: 'capa_invierno' }, cosmetics: []
+  } });
+  assert.equal(incompatibleOutfit.ok, false, 'the server rejects severe outerwear intersections');
+  const savedOutfit = await emitAck(socket, 'wardrobe:saveOutfit', { outfit: {
+    name: 'Uniforme de Socket', presetId: 'uniforme_habitual', house: 'gryffindor', clothingIndex: 0,
+    layers: { ...uniform.layers }, cosmetics: []
+  } });
+  assert.equal(savedOutfit.ok, true);
+  assert.match(savedOutfit.outfit.id, /^outfit_[a-f0-9-]+$/);
+  let closetUser = getMemoryState().users.find(user => user.id === 987654321);
+  assert.deepEqual(closetUser.characterSystem.wardrobe.outfits.saved.map(item => item.id), [savedOutfit.outfit.id]);
+  const outfitSnapshot = publicState(getMemoryState());
+  const forgedOutfitSync = { ...outfitSnapshot, users: outfitSnapshot.users.map(user => user.id === 987654321 ? {
+    ...user, characterSystem: { ...user.characterSystem, wardrobe: { ...user.characterSystem.wardrobe, outfits: {
+      owned: ['forged'], activeId: 'forged', saved: [{ ...savedOutfit.outfit, id: 'forged', name: 'Conjunto forjado' }]
+    }, layers: CharacterSystem.normalizeWardrobeLayers(null) } }
+  } : user) };
+  socket.emit('sync_db', { db: forgedOutfitSync });
+  await new Promise(resolve => setTimeout(resolve, 80));
+  closetUser = getMemoryState().users.find(user => user.id === 987654321);
+  assert.deepEqual(closetUser.characterSystem.wardrobe.outfits.saved.map(item => item.id), [savedOutfit.outfit.id], 'sync_db cannot forge or replace server-owned saved outfits');
+  assert.equal(closetUser.characterSystem.wardrobe.outfits.activeId, null, 'sync_db cannot alter the active outfit outside the authorized wardrobe action');
+  const appliedOutfit = await emitAck(socket, 'wardrobe:applyOutfit', { outfitId: savedOutfit.outfit.id });
+  assert.equal(appliedOutfit.ok, true);
+  assert.equal(getMemoryState().users.find(user => user.id === 987654321).characterSystem.wardrobe.outfits.activeId, savedOutfit.outfit.id);
+  const forgedApply = await emitAck(socket, 'wardrobe:applyOutfit', { outfitId: 'outfit_not_owned' });
+  assert.equal(forgedApply.ok, false, 'the server only applies sets owned by the authenticated character');
+  const winterPreset = CharacterSystem.OUTFIT_PRESETS.find(preset => preset.id === 'ropa_invierno');
+  const appliedTemplate = await emitAck(socket, 'wardrobe:applyOutfit', { presetId: winterPreset.id, layers: winterPreset.layers, cosmetics: [] });
+  assert.equal(appliedTemplate.ok, true);
+  assert.equal(getMemoryState().users.find(user => user.id === 987654321).characterSystem.wardrobe.layers.cloak, 'capa_invierno');
+  assert.equal(getMemoryState().users.find(user => user.id === 987654321).look.clothing, 3, 'legacy clothing index remains synchronized with the applied preset');
   socket.emit('event:ball', { action: 'start' });
   await new Promise(resolve => setTimeout(resolve, 80));
   assert.equal(getMemoryState().ball.active, false, 'a normal character cannot start the ball');

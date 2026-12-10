@@ -181,7 +181,55 @@ test('profile viewer projection consumes v2 shape, hair, face and local pose whi
   assert.deepEqual(viewer.hair.bangs, { enabled: true, type: 'cortina' });
   assert.deepEqual(viewer.hair.highlights, { enabled: true, color: 4 });
   assert.deepEqual(viewer.hair.gradient, { enabled: true, color: 8 });
-  assert.ok(Object.isFrozen(viewer) && Object.isFrozen(viewer.hair.categories));
+  assert.equal(viewer.wardrobe.presetId, 'uniforme_habitual');
+  assert.deepEqual(viewer.wardrobe.layers, CharacterSystem.OUTFIT_PRESETS[0].layers);
+  assert.ok(Object.isFrozen(viewer) && Object.isFrozen(viewer.hair.categories) && Object.isFrozen(viewer.wardrobe.layers.accessories));
+});
+
+test('wardrobe presets, house uniforms, owned layers and saved outfits normalize and validate safely', () => {
+  assert.deepEqual(CharacterSystem.OUTFIT_PRESETS.map(preset => preset.name), [
+    'Uniforme habitual','Atuendo informal','Atuendo ceremonial','Ropa de invierno','Conjunto personalizado'
+  ]);
+  assert.deepEqual(Object.keys(CharacterSystem.HOUSE_UNIFORMS).sort(), ['gryffindor','hufflepuff','ravenclaw','slytherin']);
+  const old = CharacterSystem.normalizeUser(legacyProfile());
+  assert.equal(old.characterSystem.wardrobe.layers.robe, 'tunica_casa');
+  assert.deepEqual(old.characterSystem.wardrobe.outfits.saved, []);
+  assert.deepEqual(CharacterSystem.toLegacyUser(old).equippedCosmetics, ['bufanda_weasley']);
+  assert.deepEqual(CharacterSystem.toLegacyUser(old).unlockedCosmetics, ['bufanda_weasley','tunica_gala']);
+
+  const unlocked = ['gafas_harry','bufanda_weasley','tunica_gala'];
+  const winter = CharacterSystem.OUTFIT_PRESETS.find(preset => preset.id === 'ropa_invierno');
+  const outfit = CharacterSystem.normalizeOutfit({
+    id: 'outfit_test', name: 'Invierno de casa', presetId: winter.id, house: 'gryffindor', clothingIndex: 3,
+    layers: { ...winter.layers, neckwear: 'bufanda_weasley', accessories: ['gafas_harry'] },
+    cosmetics: ['bufanda_weasley','gafas_harry'], createdAt: 100
+  }, { unlockedCosmetics: unlocked, house: 'gryffindor' });
+  assert.deepEqual(CharacterSystem.validateOutfit(outfit, { unlockedCosmetics: unlocked, house: 'gryffindor' }), { valid: true, errors: [] });
+  assert.deepEqual(CharacterSystem.cosmeticIdsFromLayers(outfit.layers).sort(), ['bufanda_weasley','gafas_harry']);
+
+  const locked = CharacterSystem.validateOutfit({ ...outfit, layers: { ...outfit.layers, accessories: ['gafas_luna'] }, cosmetics: [] }, { unlockedCosmetics: unlocked, house: 'gryffindor' });
+  assert.equal(locked.valid, false);
+  assert.ok(locked.errors.some(error => error.includes('no desbloqueado')));
+  const intersecting = CharacterSystem.validateWardrobeLayers({ ...winter.layers, robe: 'tunica_formal', cloak: 'capa_invierno' }, unlocked);
+  assert.equal(intersecting.valid, false);
+  assert.ok(intersecting.errors.some(error => error.includes('túnica ceremonial')));
+  const wrongSlot = CharacterSystem.validateWardrobeLayers({ ...winter.layers, upper: 'bufanda_weasley' }, unlocked);
+  assert.equal(wrongSlot.valid, false);
+  const handConflict = CharacterSystem.validateWardrobeLayers({ ...winter.layers, accessories: ['libro_hermione','pluma_cho'] }, ['libro_hermione','pluma_cho']);
+  assert.equal(handConflict.valid, false);
+  const wrongHouse = CharacterSystem.validateOutfit(outfit, { unlockedCosmetics: unlocked, house: 'ravenclaw' });
+  assert.ok(wrongHouse.errors.some(error => error.includes('respetar la casa')));
+
+  const profile = CharacterSystem.normalizeUser(legacyProfile({
+    unlockedCosmetics: unlocked, equippedCosmetics: ['gafas_harry'],
+    characterSystem: { wardrobe: { layers: outfit.layers, outfits: { owned: [outfit.id], activeId: outfit.id, saved: [outfit] } } }
+  }));
+  assert.equal(profile.characterSystem.wardrobe.outfits.saved.length, 1);
+  assert.equal(profile.characterSystem.wardrobe.outfits.activeId, outfit.id);
+  assert.deepEqual(CharacterSystem.validateUser(profile), { valid: true, errors: [] });
+  const legacy = CharacterSystem.toLegacyUser(profile);
+  assert.deepEqual(legacy.unlockedCosmetics, unlocked);
+  assert.deepEqual(legacy.equippedCosmetics, ['gafas_harry']);
 });
 
 test('migration is idempotent and its legacy projection round-trips fields used by current gameplay', () => {
