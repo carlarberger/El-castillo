@@ -14,9 +14,10 @@
     const body = character.body;
     const face = character.face;
     const hair = character.hair;
+    const house = SYSTEM.VALID_HOUSES.includes(normalized.house) ? normalized.house : 'ravenclaw';
     return Object.freeze({
       version: character.version,
-      house: normalized.house || 'ravenclaw',
+      house,
       pose: POSES.includes(pose) ? pose : 'neutral',
       legacyLook: Object.freeze({ ...(normalized.look || {}) }),
       body: Object.freeze({
@@ -55,7 +56,13 @@
         gradient: Object.freeze({ ...hair.gradient }),
         facialHair: hair.facialHair
       }),
-      appearance: Object.freeze({ ...character.appearance })
+      appearance: Object.freeze({ ...character.appearance }),
+      wardrobe: Object.freeze({
+        presetId: character.wardrobe.presetId,
+        housePalette: Object.freeze({ ...(SYSTEM.HOUSE_UNIFORMS[house] || SYSTEM.HOUSE_UNIFORMS.ravenclaw) }),
+        cosmetics: Object.freeze([...new Set([...character.wardrobe.equipped, ...SYSTEM.cosmeticIdsFromLayers(character.wardrobe.layers)])]),
+        layers: Object.freeze({ ...character.wardrobe.layers, accessories: Object.freeze(character.wardrobe.layers.accessories.slice()) })
+      })
     });
   }
 
