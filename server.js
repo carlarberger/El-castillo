@@ -2425,6 +2425,7 @@ function defaultDb() {
       { id: 2, u: '🤖 Cedric Diggory', h: 'hufflepuff', role: 'student', ch: 'global', text: '¡Bienvenidos los de 1.º curso! Los de 3.º los ayudaremos a orientarse por el castillo.', time: '20:42' }
     ],
     matches: [],
+    deletedMatchIds: [],
     cooldowns: {},
     cooldownsResetAt: {},
     missions: {},
@@ -2854,12 +2855,13 @@ function mergeItemTrades(serverList, incomingList, users) {
 /* ===== PARTE 4B: FUSIÓN AUTORITATIVA DE PARTIDOS =====
    El cliente inicia partidos pendientes; rondas, puntuación y resultados pertenecen
    al servidor, que además preserva apuestas liquidadas y crónicas canónicas. */
-function mergeMatches(serverList, incomingList, actorUid = 0, isAdmin = false, users = []) {
+function mergeMatches(serverList, incomingList, actorUid = 0, isAdmin = false, users = [], deletedIds = []) {
   const server = Array.isArray(serverList) ? serverList : [];
   const incoming = Array.isArray(incomingList) ? incomingList : [];
+  const deleted = new Set((Array.isArray(deletedIds) ? deletedIds : []).map(String));
   const serverById = new Map(server.filter(m => m && m.id != null).map(m => [String(m.id), m]));
   const merged = incoming.map(m => {
-    if (!m || m.id == null) return null;
+    if (!m || m.id == null || deleted.has(String(m.id))) return null;
     const sv = serverById.get(String(m.id));
     if (!sv) return isAdmin && m.status === 'waiting' ? m : null;
     if (sv.status === 'active' || sv.status === 'finished' || m.status === 'finished') return sv;
@@ -2889,7 +2891,7 @@ function mergeMatches(serverList, incomingList, actorUid = 0, isAdmin = false, u
     if (sv.chronicle && (!m.chronicle || !Array.isArray(m.chronicle.lines) || !m.chronicle.lines.length)) out.chronicle = sv.chronicle;
     return out;
   }).filter(Boolean);
-  return merged.concat(server.filter(m => m && m.id != null && !incoming.some(x => x && String(x.id) === String(m.id))));
+  return merged.concat(server.filter(m => m && m.id != null && !deleted.has(String(m.id)) && !incoming.some(x => x && String(x.id) === String(m.id))));
 }
 
 /* ===== PARTE 4B: LIQUIDACIÓN DE PARTIDOS =====
@@ -3637,6 +3639,7 @@ function sanitizeState(state) {
   if (!state.schoolYear || state.schoolYear < 1 || state.schoolYear > 7) state.schoolYear = 1;
   if (!WEATHER_OPTIONS.includes(state.weather)) state.weather = 'despejado';
   state.weatherChangedAt = Math.max(0, Number(state.weatherChangedAt) || Date.now());
+  state.deletedMatchIds = [...new Set((Array.isArray(state.deletedMatchIds) ? state.deletedMatchIds : []).map(id => String(id).trim()).filter(Boolean))].slice(-500);
   const oldTriwizard = state.triwizard && typeof state.triwizard === 'object' ? state.triwizard : {};
   state.triwizard = { open: !!oldTriwizard.open, entries: Array.isArray(oldTriwizard.entries) ? oldTriwizard.entries.slice(-200) : [], champions: oldTriwizard.champions && typeof oldTriwizard.champions === 'object' ? oldTriwizard.champions : {}, currentTrial: Math.max(0, Math.min(4, Math.floor(Number(oldTriwizard.currentTrial) || 0))), challenge: oldTriwizard.challenge && typeof oldTriwizard.challenge === 'object' ? oldTriwizard.challenge : null, challenges: Array.isArray(oldTriwizard.challenges) ? oldTriwizard.challenges : [], bets: Array.isArray(oldTriwizard.bets) ? oldTriwizard.bets.slice(-500) : [], completed: !!oldTriwizard.completed, winnerHouse: oldTriwizard.winnerHouse || null };
 
@@ -4893,10 +4896,12 @@ io.on('connection', async (socket) => {
         );
 
         // El cliente puede iniciar desde espera; el servidor controla toda ronda activa y su resultado.
+        // La lápida evita que otra sesión Admin con estado atrasado resucite partidos borrados.
+        data.db.deletedMatchIds = (memoryState && memoryState.deletedMatchIds) || [];
         data.db.matches = mergeMatches(
           (memoryState && memoryState.matches) || [],
           Array.isArray(data.db.matches) ? data.db.matches : [],
-          Number(socket.data && socket.data.userId) || 0, !!socket.data.isAdmin, memoryState.users
+          Number(socket.data && socket.data.userId) || 0, !!socket.data.isAdmin, memoryState.users, data.db.deletedMatchIds
         );
 
         // El clima, torneo, recuerdos y enfriamientos del Giratiempo son estado autoritativo.
@@ -5987,6 +5992,33 @@ io.on('connection', async (socket) => {
         io.emit('sync_db', { db: publicState(memoryState), reason: null });
         reply({ ok: true });
       } catch (err) { console.error('Error en acción de Quidditch:', err.message); reply({ ok: false, error: 'No se pudo registrar la acción.' }); }
+    });
+
+    socket.on('quidditch:deleteMatch', async (data, ack) => {
+      const reply = result => { if (typeof ack === 'function') ack(result); };
+      let matchesBefore = null, deletedBefore = null;
+      try {
+        const u = profileUser();
+        if (!(socket.data.isAdmin || (u && u.is_admin))) return reply({ ok: false, error: 'Solo Admin puede eliminar partidos.' });
+        const matchId = String(data && data.matchId || '').trim().slice(0, 100);
+        if (!matchId) return reply({ ok: false, error: 'Partido no válido.' });
+        const matches = Array.isArray(memoryState.matches) ? memoryState.matches : [];
+        const index = matches.findIndex(match => match && String(match.id) === matchId);
+        if (index < 0) return reply({ ok: false, error: 'Partido no encontrado.' });
+        matchesBefore = matches.slice();
+        deletedBefore = Array.isArray(memoryState.deletedMatchIds) ? memoryState.deletedMatchIds.slice() : [];
+        const [removed] = matches.splice(index, 1);
+        memoryState.matches = matches;
+        memoryState.deletedMatchIds = [...new Set([...deletedBefore, matchId])].slice(-500);
+        await saveState(memoryState);
+        io.emit('sync_db', { db: publicState(memoryState), reason: `Partido ${removed.a} vs ${removed.b} eliminado.` });
+        reply({ ok: true, matchId });
+      } catch (err) {
+        if (matchesBefore) memoryState.matches = matchesBefore;
+        if (deletedBefore) memoryState.deletedMatchIds = deletedBefore;
+        console.error('Error eliminando partido de Quidditch:', err.message);
+        reply({ ok: false, error: 'No se pudo eliminar el partido.' });
+      }
     });
 
     /* ===== PARTE 4B: DESAFÍOS SEMANALES POR CASA (Tanda 7.4) =====
