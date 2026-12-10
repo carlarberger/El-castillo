@@ -127,7 +127,14 @@
     const eyeColors = options.eyeColors || [];
     const eyeColor = colorAt(eyeColors, face.eyeColor, '#3a2a1d');
     const house = options.house || 'ravenclaw';
-    const robe = ({ gryffindor:'#8f2430', slytherin:'#174b39', ravenclaw:'#24447b', hufflepuff:'#bd9226' })[house] || '#55526d';
+    const palette = SYSTEM.HOUSE_UNIFORMS[house] || SYSTEM.HOUSE_UNIFORMS.ravenclaw;
+    const layers = profile.wardrobe?.layers || SYSTEM.OUTFIT_PRESETS[0].layers;
+    const accessories = [...new Set([...(profile.wardrobe?.equipped || []), ...(layers.accessories || [])])];
+    const robe = !layers.robe ? (layers.upper==='jersey_casa'||layers.upper==='jersey_invierno'?palette.primary:'#494450') : ['tunica_formal','tunica_gala'].includes(layers.robe) ? '#554464' : ['tunica_invierno'].includes(layers.robe) ? '#35465b' : palette.primary;
+    const cloak = layers.cloak==='capa_ceremonial'?'#4e3d58':layers.cloak==='capa_quidditch'?palette.primary:layers.cloak?'#37455b':'none';
+    const shoeColor = ['botas_invierno','botas_quidditch'].includes(layers.footwear)?'#684b36':['zapatos_formales','botines_gala'].includes(layers.footwear)?'#17171e':'#292631';
+    const neckwearColor = layers.neckwear==='bufanda_weasley'?'#b33336':layers.neckwear==='bufanda_cedric'?'#bd9226':layers.neckwear==='panuelo_pansy'?'#285642':layers.neckwear&&layers.neckwear.includes('bufanda')||layers.neckwear==='bufanda_gala'?palette.accent:palette.tie;
+    const scarfOn = !!layers.neckwear && (layers.neckwear.includes('bufanda') || layers.neckwear==='bufanda_gala');
     const build = body.build * .08;
     const shoulder = 22 + body.shoulders * .15 + build * .35;
     const waist = 15 + body.waist * .11 + build * .2;
@@ -171,13 +178,22 @@
     const bangsY = hair.bangs.type === 'recto' ? headY + 1 : headY - 1;
     const bangs = hair.bangs.enabled ? `<path d="M${60-faceWidth+4} ${headY-8} Q60 ${bangsY} ${60+faceWidth-4} ${headY-8} Q60 ${headY-13} ${60-faceWidth+4} ${headY-8}Z"/>` : '';
     const expressionEyes = face.expression === 'sorprendida' ? 1.15 : face.expression === 'seria' || face.expression === 'molesta' ? .84 : 1;
+    const torsoPath = layers.robe
+      ? `M${60-shoulder} 66 Q60 57 ${60+shoulder} 66 L${60+torso} 125 Q60 138 ${60-hips} 137 L${60-torso} 125Z`
+      : `M${60-shoulder} 66 Q60 57 ${60+shoulder} 66 L${60+torso*.72} 91 Q60 99 ${60-torso*.72} 91Z`;
     return `<svg viewBox="0 0 120 184" role="img" aria-label="${escapeHtml(label)}" class="ce-avatar">
       <ellipse cx="60" cy="169" rx="30" ry="5" fill="rgba(0,0,0,.16)"/>
-      <path d="M${60-shoulder} 66 Q60 57 ${60+shoulder} 66 L${60+torso} 125 Q60 138 ${60-hips} 137 L${60-torso} 125Z" fill="${robe}" stroke="#d8bd76" stroke-width="1.5"/>
+      ${layers.cloak ? `<path d="M${60-shoulder-3} 68 Q60 59 ${60+shoulder+3} 68 L${60+hips+9} 137 Q60 145 ${60-hips-9} 137Z" fill="${cloak}" stroke="${palette.accent}" stroke-width="1.3"/>` : ''}
+      ${['falda_uniforme','falda_gala'].includes(layers.lower) ? `<path d="M${60-hips} 116 L${60+hips} 116 L${60+hips+6} 143 L${60-hips-6} 143Z" fill="${layers.lower==='falda_gala'?'#554464':'#34333d'}" stroke="${palette.accent}" stroke-width="1"/>` : ''}
+      <path d="${torsoPath}" fill="${robe}" stroke="${palette.accent}" stroke-width="1.5"/>
       <path d="M${60-shoulder+2} 69 L${60-shoulder-9} 112 M${60+shoulder-2} 69 L${60+shoulder+9} 112" stroke="${skin}" stroke-width="${arm}" stroke-linecap="round"/>
-      <path d="M52 134 L50 ${legEnd} M68 134 L70 ${legEnd}" stroke="#282638" stroke-width="${leg}" stroke-linecap="round"/>
-      <path d="M45 ${legEnd} Q50 ${legEnd-3} 55 ${legEnd} L55 ${legEnd+5} L43 ${legEnd+5}Z M65 ${legEnd} Q70 ${legEnd-3} 75 ${legEnd} L77 ${legEnd+5} L65 ${legEnd+5}Z" fill="#25232e"/>
-      <path d="M60 60 L60 132" stroke="#dfc578" stroke-width="2" opacity=".9"/>
+      <path d="M52 134 L50 ${legEnd} M68 134 L70 ${legEnd}" stroke="${layers.lower==='leggings_invierno'?'#394252':'#282638'}" stroke-width="${leg}" stroke-linecap="round"/>
+      <path d="M45 ${legEnd} Q50 ${legEnd-3} 55 ${legEnd} L55 ${legEnd+5} L43 ${legEnd+5}Z M65 ${legEnd} Q70 ${legEnd-3} 75 ${legEnd} L77 ${legEnd+5} L65 ${legEnd+5}Z" fill="${shoeColor}"/>
+      ${layers.robe ? `<path d="M60 60 L60 132" stroke="${palette.accent}" stroke-width="2" opacity=".9"/>` : ''}
+      ${layers.robe==='tunica_gala' ? `<path d="M${60-shoulder*.45} 86 L${60+shoulder*.45} 86 M${60-shoulder*.48} 91 L${60+shoulder*.48} 91" stroke="#e4c56e" stroke-width="1.3"/>` : ''}
+      ${layers.upper==='jersey_invierno' ? `<path d="M${60-shoulder*.65} 80 L${60+shoulder*.65} 80" stroke="${palette.accent}" stroke-width="2.4"/>` : ''}
+      ${layers.neckwear ? (scarfOn ? `<path d="M${60-5} 64 Q60 60 ${60+5} 64 L${60+7} 69 L${60+3} 72 L62 101 L57 101 L56 70 L${60-6} 72Z" fill="${neckwearColor}" stroke="${palette.accent}" stroke-width=".8"/>` : `<path d="M58 63 L62 63 L61 88 L59 88Z" fill="${neckwearColor}"/>`) : ''}
+      ${layers.gloves ? `<circle cx="${60-shoulder-9}" cy="112" r="3.5" fill="${layers.gloves==='guantes_invierno'?'#8998a9':'#77664e'}"/><circle cx="${60+shoulder+9}" cy="112" r="3.5" fill="${layers.gloves==='guantes_invierno'?'#8998a9':'#77664e'}"/>` : ''}
       <g fill="${skin}" stroke="#604b43" stroke-width=".8"><path d="M${60-faceWidth} ${headY-8} Q${60-faceWidth-(3+face.ears.size*.045)} ${headY-8} ${60-faceWidth-2} ${headY+1+face.ears.angle*.035} Q${60-faceWidth} ${headY+6} ${60-faceWidth} ${headY+2}Z"/><path d="M${60+faceWidth} ${headY-8} Q${60+faceWidth+(3+face.ears.size*.045)} ${headY-8} ${60+faceWidth+2} ${headY+1-face.ears.angle*.035} Q${60+faceWidth} ${headY+6} ${60+faceWidth} ${headY+2}Z"/></g>
       <g fill="${skin}" stroke="#604b43" stroke-width="1">${headShape}</g>
       <g fill="${hairColor}" stroke="${hairColor}">${hairCap}</g>${bangs}
@@ -191,6 +207,10 @@
       <ellipse cx="${60-faceWidth*.6}" cy="${headY+6}" rx="3.2" ry="2" fill="#e78c82" opacity="${blushOpacity}"/><ellipse cx="${60+faceWidth*.6}" cy="${headY+6}" rx="3.2" ry="2" fill="#e78c82" opacity="${blushOpacity}"/>
       ${freckles}${moles}${scars}${mark?`<text x="${60+faceWidth-2}" y="${headY-6}" font-size="7" fill="#ffe282">${mark}</text>`:''}
       ${face.facialHair && face.facialHair !== 'none' ? `<path d="M${60-faceWidth*.45} ${headY+10} Q60 ${headY+17} ${60+faceWidth*.45} ${headY+10}" fill="none" stroke="${hairColor}" stroke-width="2.2"/>` : ''}
+      ${accessories.some(id=>id.startsWith('gafas_')) ? `<circle cx="${60-eyeGap}" cy="${headY+1}" r="4.6" fill="none" stroke="#29242b" stroke-width="1.2"/><circle cx="${60+eyeGap}" cy="${headY+1}" r="4.6" fill="none" stroke="#29242b" stroke-width="1.2"/><path d="M${60-eyeGap+4} ${headY+1} L${60+eyeGap-4} ${headY+1}" stroke="#29242b" stroke-width="1.1"/>` : ''}
+      ${accessories.includes('mascara_navidad') ? `<path d="M${60-faceWidth*.85} ${headY-1} Q60 ${headY-9} ${60+faceWidth*.85} ${headY-1} L${60+faceWidth*.72} ${headY+5} Q60 ${headY+1} ${60-faceWidth*.72} ${headY+5}Z" fill="#875d9b" stroke="#e3c470" stroke-width="1.2"/>` : ''}
+      ${accessories.some(id=>id.startsWith('insignia_')||id==='escudo_ernie') ? `<path d="M${60+shoulder*.55} 75 l4 2 -1 6 -3 3 -3-3 -1-6Z" fill="#e4c56e" stroke="#493c25"/>` : ''}
+      ${accessories.includes('sombrero_ginny') ? `<path d="M${60-faceWidth-5} ${headY-14} Q60 ${headY-21} ${60+faceWidth+5} ${headY-14} L${60+faceWidth+8} ${headY-12} L${60-faceWidth-8} ${headY-12}Z" fill="#332b3a" stroke="${palette.accent}"/>` : ''}
       ${profile.appearance.pacifier ? `<circle cx="60" cy="${headY+9}" r="2.3" fill="#f0c8d7" stroke="#9d7083" stroke-width=".8"/>` : ''}
     </svg>`;
   }

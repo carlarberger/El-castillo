@@ -169,6 +169,23 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
   const appliedOutfit = await emitAck(socket, 'wardrobe:applyOutfit', { outfitId: savedOutfit.outfit.id });
   assert.equal(appliedOutfit.ok, true);
   assert.equal(getMemoryState().users.find(user => user.id === 987654321).characterSystem.wardrobe.outfits.activeId, savedOutfit.outfit.id);
+  const rejectedRename = await emitAck(socket, 'wardrobe:renameOutfit', { outfitId: savedOutfit.outfit.id, name: 'Nombre <inseguro>' });
+  assert.equal(rejectedRename.ok, false, 'the server rejects unsafe outfit names');
+  const tooLongRename = await emitAck(socket, 'wardrobe:renameOutfit', { outfitId: savedOutfit.outfit.id, name: 'x'.repeat(33) });
+  assert.equal(tooLongRename.ok, false, 'the server enforces the 32-character limit');
+  const forgedRename = await emitAck(socket, 'wardrobe:renameOutfit', { outfitId: 'outfit_not_owned', name: 'Ajeno' });
+  assert.equal(forgedRename.ok, false, 'renaming requires ownership');
+  const renamedOutfit = await emitAck(socket, 'wardrobe:renameOutfit', { outfitId: savedOutfit.outfit.id, name: 'Uniforme de Socket II' });
+  assert.equal(renamedOutfit.ok, true);
+  assert.equal(renamedOutfit.outfit.name, 'Uniforme de Socket II');
+  assert.equal(renamedOutfit.wardrobe.outfits.activeId, savedOutfit.outfit.id, 'renaming preserves activeId');
+  const forgedDelete = await emitAck(socket, 'wardrobe:deleteOutfit', { outfitId: 'outfit_not_owned' });
+  assert.equal(forgedDelete.ok, false, 'deleting requires ownership');
+  const deletedActive = await emitAck(socket, 'wardrobe:deleteOutfit', { outfitId: savedOutfit.outfit.id });
+  assert.equal(deletedActive.ok, true);
+  assert.equal(deletedActive.wardrobe.outfits.activeId, null, 'deleting an active outfit clears activeId');
+  assert.deepEqual(deletedActive.wardrobe.outfits.saved, []);
+  assert.deepEqual(deletedActive.wardrobe.outfits.owned, []);
   const forgedApply = await emitAck(socket, 'wardrobe:applyOutfit', { outfitId: 'outfit_not_owned' });
   assert.equal(forgedApply.ok, false, 'the server only applies sets owned by the authenticated character');
   const winterPreset = CharacterSystem.OUTFIT_PRESETS.find(preset => preset.id === 'ropa_invierno');
@@ -176,6 +193,19 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
   assert.equal(appliedTemplate.ok, true);
   assert.equal(getMemoryState().users.find(user => user.id === 987654321).characterSystem.wardrobe.layers.cloak, 'capa_invierno');
   assert.equal(getMemoryState().users.find(user => user.id === 987654321).look.clothing, 3, 'legacy clothing index remains synchronized with the applied preset');
+  for (let index = 0; index < CharacterSystem.MAX_SAVED_OUTFITS; index++) {
+    const saved = await emitAck(socket, 'wardrobe:saveOutfit', { outfit: {
+      name: `Conjunto ${index + 1}`, presetId: 'uniforme_habitual', house: 'gryffindor', clothingIndex: 0,
+      layers: { ...uniform.layers }, cosmetics: []
+    } });
+    assert.equal(saved.ok, true, `slot ${index + 1} of ${CharacterSystem.MAX_SAVED_OUTFITS} should be accepted`);
+  }
+  const overLimit = await emitAck(socket, 'wardrobe:saveOutfit', { outfit: {
+    name: 'Conjunto extra', presetId: 'uniforme_habitual', house: 'gryffindor', clothingIndex: 0,
+    layers: { ...uniform.layers }, cosmetics: []
+  } });
+  assert.equal(overLimit.ok, false, 'the server enforces the twelve-outfit maximum');
+  assert.equal(getMemoryState().users.find(user => user.id === 987654321).characterSystem.wardrobe.outfits.saved.length, CharacterSystem.MAX_SAVED_OUTFITS);
   socket.emit('event:ball', { action: 'start' });
   await new Promise(resolve => setTimeout(resolve, 80));
   assert.equal(getMemoryState().ball.active, false, 'a normal character cannot start the ball');

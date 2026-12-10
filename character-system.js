@@ -67,28 +67,41 @@ const HOUSE_UNIFORMS = Object.freeze({
   hufflepuff: Object.freeze({ primary: '#bd9226', accent: '#27231d', tie: '#c5a441', label: 'Hufflepuff' })
 });
 const WARDROBE_LAYER_CATALOG = Object.freeze([
-  { id: 'camisa_blanca', label: 'Camisa blanca', slot: 'upper' },
-  { id: 'jersey_casa', label: 'Jersey de casa', slot: 'upper' },
-  { id: 'pantalon_uniforme', label: 'Pantalón de uniforme', slot: 'lower' },
-  { id: 'falda_uniforme', label: 'Falda de uniforme', slot: 'lower' },
-  { id: 'pantalon_informal', label: 'Pantalón informal', slot: 'lower' },
-  { id: 'leggings_invierno', label: 'Mallas térmicas', slot: 'lower' },
-  { id: 'tunica_casa', label: 'Túnica de casa', slot: 'robe' },
-  { id: 'tunica_formal', label: 'Túnica ceremonial', slot: 'robe' },
-  { id: 'tunica_gala', label: 'Túnicas de Gala', slot: 'robe', cosmeticId: 'tunica_gala' },
-  { id: 'capa_casa', label: 'Capa de casa', slot: 'cloak' },
-  { id: 'capa_invierno', label: 'Capa de invierno', slot: 'cloak' },
-  { id: 'zapatos_negros', label: 'Zapatos negros', slot: 'footwear' },
-  { id: 'zapatos_formales', label: 'Zapatos formales', slot: 'footwear' },
-  { id: 'botas_invierno', label: 'Botas de invierno', slot: 'footwear' },
-  { id: 'corbata_casa', label: 'Corbata de casa', slot: 'neckwear' },
-  { id: 'bufanda_casa', label: 'Bufanda de casa', slot: 'neckwear' },
-  { id: 'bufanda_weasley', label: 'Bufanda Weasley', slot: 'neckwear', cosmeticId: 'bufanda_weasley' },
-  { id: 'bufanda_cedric', label: 'Bufanda de Hufflepuff', slot: 'neckwear', cosmeticId: 'bufanda_cedric' },
-  { id: 'panuelo_pansy', label: 'Pañuelo de Slytherin', slot: 'neckwear', cosmeticId: 'panuelo_pansy' },
-  { id: 'guantes_uniforme', label: 'Guantes de uniforme', slot: 'gloves' },
-  { id: 'guantes_neville', label: 'Guantes de Herbología', slot: 'gloves', cosmeticId: 'guantes_neville' },
-  { id: 'guantes_oliver', label: 'Guantes de Quidditch', slot: 'gloves', cosmeticId: 'guantes_oliver' },
+  { id: 'camisa_blanca', label: 'Camisa blanca', slot: 'upper', occasion: 'uniforme' },
+  { id: 'jersey_casa', label: 'Jersey de casa', slot: 'upper', occasion: 'uniforme' },
+  { id: 'jersey_invierno', label: 'Jersey grueso de invierno', slot: 'upper', occasion: 'invierno' },
+  { id: 'camisa_gala', label: 'Camisa de gala', slot: 'upper', occasion: 'ceremonial' },
+  { id: 'pantalon_uniforme', label: 'Pantalón de uniforme', slot: 'lower', occasion: 'uniforme' },
+  { id: 'falda_uniforme', label: 'Falda plisada de uniforme', slot: 'lower', occasion: 'uniforme' },
+  { id: 'pantalon_informal', label: 'Pantalón informal', slot: 'lower', occasion: 'informal' },
+  { id: 'pantalon_formal', label: 'Pantalón ceremonial', slot: 'lower', occasion: 'ceremonial' },
+  { id: 'falda_gala', label: 'Falda de gala', slot: 'lower', occasion: 'ceremonial' },
+  { id: 'leggings_invierno', label: 'Mallas térmicas', slot: 'lower', occasion: 'invierno' },
+  { id: 'tunica_casa', label: 'Túnica de casa', slot: 'robe', occasion: 'uniforme' },
+  { id: 'tunica_formal', label: 'Túnica ceremonial', slot: 'robe', occasion: 'ceremonial' },
+  { id: 'tunica_gala', label: 'Túnicas de Gala', slot: 'robe', cosmeticId: 'tunica_gala', occasion: 'ceremonial' },
+  { id: 'tunica_invierno', label: 'Túnica forrada de invierno', slot: 'robe', occasion: 'invierno' },
+  { id: 'capa_casa', label: 'Capa de casa', slot: 'cloak', occasion: 'uniforme' },
+  { id: 'capa_invierno', label: 'Capa forrada de invierno', slot: 'cloak', occasion: 'invierno' },
+  { id: 'capa_ceremonial', label: 'Capa de ceremonia', slot: 'cloak', occasion: 'ceremonial' },
+  { id: 'capa_quidditch', label: 'Capa de Quidditch', slot: 'cloak', occasion: 'quidditch' },
+  { id: 'zapatos_negros', label: 'Zapatos negros', slot: 'footwear', occasion: 'uniforme' },
+  { id: 'zapatos_formales', label: 'Zapatos formales', slot: 'footwear', occasion: 'ceremonial' },
+  { id: 'botines_gala', label: 'Botines de gala', slot: 'footwear', occasion: 'ceremonial' },
+  { id: 'botas_invierno', label: 'Botas de invierno', slot: 'footwear', occasion: 'invierno' },
+  { id: 'botas_quidditch', label: 'Botas de Quidditch', slot: 'footwear', occasion: 'quidditch' },
+  { id: 'corbata_casa', label: 'Corbata de casa', slot: 'neckwear', occasion: 'uniforme' },
+  { id: 'corbata_gala', label: 'Corbata ceremonial', slot: 'neckwear', occasion: 'ceremonial' },
+  { id: 'bufanda_casa', label: 'Bufanda de casa', slot: 'neckwear', occasion: 'uniforme' },
+  { id: 'bufanda_invierno', label: 'Bufanda de invierno', slot: 'neckwear', occasion: 'invierno' },
+  { id: 'bufanda_gala', label: 'Estola de gala', slot: 'neckwear', occasion: 'ceremonial' },
+  { id: 'bufanda_weasley', label: 'Bufanda Weasley', slot: 'neckwear', cosmeticId: 'bufanda_weasley', occasion: 'invierno' },
+  { id: 'bufanda_cedric', label: 'Bufanda de Hufflepuff', slot: 'neckwear', cosmeticId: 'bufanda_cedric', occasion: 'invierno' },
+  { id: 'panuelo_pansy', label: 'Pañuelo de Slytherin', slot: 'neckwear', cosmeticId: 'panuelo_pansy', occasion: 'ceremonial' },
+  { id: 'guantes_uniforme', label: 'Guantes de uniforme', slot: 'gloves', occasion: 'uniforme' },
+  { id: 'guantes_invierno', label: 'Guantes forrados', slot: 'gloves', occasion: 'invierno' },
+  { id: 'guantes_neville', label: 'Guantes de Herbología', slot: 'gloves', cosmeticId: 'guantes_neville', occasion: 'quidditch' },
+  { id: 'guantes_oliver', label: 'Guantes de Quidditch', slot: 'gloves', cosmeticId: 'guantes_oliver', occasion: 'quidditch' },
   { id: 'gafas_harry', label: 'Gafas redondas', slot: 'accessories', cosmeticId: 'gafas_harry' },
   { id: 'gafas_luna', label: 'Gafas de Luna', slot: 'accessories', cosmeticId: 'gafas_luna' },
   { id: 'gafas_tonks', label: 'Gafas de Tonks', slot: 'accessories', cosmeticId: 'gafas_tonks' },
@@ -96,15 +109,20 @@ const WARDROBE_LAYER_CATALOG = Object.freeze([
   { id: 'broche_draco', label: 'Broche de Draco', slot: 'accessories', cosmeticId: 'broche_draco' },
   { id: 'pluma_cho', label: 'Pluma de Ravenclaw', slot: 'accessories', cosmeticId: 'pluma_cho' },
   { id: 'libro_hermione', label: 'Libro encantado', slot: 'accessories', cosmeticId: 'libro_hermione' },
+  { id: 'insignia_prefecto', label: 'Insignia de prefecto', slot: 'accessories', cosmeticId: 'insignia_percy' },
   { id: 'insignia_esfinge', label: 'Insignia de la Esfinge', slot: 'accessories', cosmeticId: 'insignia_esfinge' },
   { id: 'insignia_hipogrifo', label: 'Insignia del Hipogrifo', slot: 'accessories', cosmeticId: 'insignia_hipogrifo' },
-  { id: 'insignia_dragon', label: 'Insignia del Dragón', slot: 'accessories', cosmeticId: 'insignia_dragon' }
+  { id: 'insignia_dragon', label: 'Insignia del Dragón', slot: 'accessories', cosmeticId: 'insignia_dragon' },
+  { id: 'mascara_navidad', label: 'Máscara del Baile de Navidad', slot: 'accessories', cosmeticId: 'mascara_navidad' },
+  { id: 'anillo_blaise', label: 'Anillo de plata', slot: 'accessories', cosmeticId: 'anillo_blaise' },
+  { id: 'cinta_hannah', label: 'Cinta de Hufflepuff', slot: 'accessories', cosmeticId: 'cinta_hannah' },
+  { id: 'escudo_ernie', label: 'Escudo de Hufflepuff', slot: 'accessories', cosmeticId: 'escudo_ernie' }
 ]);
 const OUTFIT_PRESETS = Object.freeze([
   Object.freeze({ id: 'uniforme_habitual', name: 'Uniforme habitual', clothingIndex: 0, layers: Object.freeze({ upper: 'camisa_blanca', lower: 'pantalon_uniforme', robe: 'tunica_casa', cloak: null, footwear: 'zapatos_negros', neckwear: 'corbata_casa', gloves: 'guantes_uniforme', accessories: [] }) }),
   Object.freeze({ id: 'atuendo_informal', name: 'Atuendo informal', clothingIndex: 1, layers: Object.freeze({ upper: 'jersey_casa', lower: 'pantalon_informal', robe: null, cloak: null, footwear: 'zapatos_negros', neckwear: null, gloves: null, accessories: [] }) }),
   Object.freeze({ id: 'atuendo_ceremonial', name: 'Atuendo ceremonial', clothingIndex: 2, layers: Object.freeze({ upper: 'camisa_blanca', lower: 'pantalon_uniforme', robe: 'tunica_formal', cloak: null, footwear: 'zapatos_formales', neckwear: 'corbata_casa', gloves: null, accessories: [] }) }),
-  Object.freeze({ id: 'ropa_invierno', name: 'Ropa de invierno', clothingIndex: 3, layers: Object.freeze({ upper: 'jersey_casa', lower: 'leggings_invierno', robe: 'tunica_casa', cloak: 'capa_invierno', footwear: 'botas_invierno', neckwear: 'bufanda_casa', gloves: 'guantes_uniforme', accessories: [] }) }),
+  Object.freeze({ id: 'ropa_invierno', name: 'Ropa de invierno', clothingIndex: 3, layers: Object.freeze({ upper: 'jersey_invierno', lower: 'leggings_invierno', robe: 'tunica_invierno', cloak: 'capa_invierno', footwear: 'botas_invierno', neckwear: 'bufanda_invierno', gloves: 'guantes_invierno', accessories: [] }) }),
   Object.freeze({ id: 'conjunto_personalizado', name: 'Conjunto personalizado', clothingIndex: 0, layers: Object.freeze({ upper: 'camisa_blanca', lower: 'pantalon_uniforme', robe: 'tunica_casa', cloak: null, footwear: 'zapatos_negros', neckwear: 'corbata_casa', gloves: null, accessories: [] }) })
 ]);
 
@@ -130,6 +148,25 @@ function safeId(value) {
   if (typeof value !== 'string') return '';
   const id = value.trim();
   return /^[a-zA-Z0-9_-]{1,64}$/.test(id) ? id : '';
+}
+const OUTFIT_NAME_PATTERN = /^[\p{L}\p{N}](?:[\p{L}\p{N} _'-]{0,30}[\p{L}\p{N}])?$/u;
+function normalizeOutfitName(value, fallback = '') {
+  if (typeof value !== 'string') return fallback;
+  const cleaned = value.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/[^\p{L}\p{N} _'-]/gu, '').replace(/\s+/g, ' ').trim();
+  let name = '';
+  for (const character of cleaned) {
+    if (name.length + character.length > 32) break;
+    name += character;
+  }
+  return name.trim() || fallback;
+}
+function validateOutfitName(value) {
+  const errors = [];
+  if (typeof value !== 'string') return { valid: false, errors: ['El nombre del conjunto debe ser texto.'] };
+  const name = value.trim();
+  if (!name || name.length > 32) errors.push('El nombre debe tener entre 1 y 32 caracteres.');
+  if (name && !OUTFIT_NAME_PATTERN.test(name)) errors.push('Usa solo letras, números, espacios, guiones, guiones bajos o apóstrofos.');
+  return { valid: errors.length === 0, errors };
 }
 function cleanIds(value, limit = MAX_COLLECTION_ITEMS) {
   if (!Array.isArray(value)) return [];
@@ -358,7 +395,7 @@ function normalizeOutfit(input, options = {}) {
   const source = isRecord(input) ? input : {};
   const presetId = enumValue(source.presetId, OUTFIT_PRESETS.map(preset => preset.id), 'conjunto_personalizado');
   const unlocked = cleanIds(options.unlockedCosmetics || []);
-  const name = typeof source.name === 'string' ? source.name.replace(/[<>]/g, '').trim().slice(0, 32) : '';
+  const name = normalizeOutfitName(source.name, OUTFIT_PRESETS.find(preset => preset.id === presetId).name);
   const id = safeId(source.id) || null;
   const house = enumValue(source.house, VALID_HOUSES, enumValue(options.house, VALID_HOUSES, 'ravenclaw'));
   const cosmetics = cleanIds(source.cosmetics, 16).filter(cosmetic => unlocked.includes(cosmetic));
@@ -378,7 +415,7 @@ function validateOutfit(outfit, options = {}) {
   const errors = [];
   if (!isRecord(outfit)) return { valid: false, errors: ['outfit debe ser un objeto'] };
   if (outfit.id != null && !safeId(outfit.id)) errors.push('id de conjunto inválido');
-  if (typeof outfit.name !== 'string' || !outfit.name.trim() || outfit.name.length > 32 || /[<>]/.test(outfit.name)) errors.push('nombre del conjunto inválido');
+  errors.push(...validateOutfitName(outfit.name).errors);
   if (!OUTFIT_PRESETS.some(preset => preset.id === outfit.presetId)) errors.push('preset de conjunto inválido');
   if (!VALID_HOUSES.includes(outfit.house)) errors.push('casa del conjunto inválida');
   if (options.house && outfit.house !== options.house) errors.push('el conjunto debe respetar la casa del personaje');
@@ -389,6 +426,35 @@ function validateOutfit(outfit, options = {}) {
   if (!Number.isInteger(outfit.clothingIndex) || outfit.clothingIndex < 0 || outfit.clothingIndex > 3) errors.push('índice de vestimenta del conjunto fuera de rango');
   if (outfit.createdAt != null && (!Number.isFinite(Number(outfit.createdAt)) || Number(outfit.createdAt) < 0)) errors.push('fecha del conjunto inválida');
   return { valid: errors.length === 0, errors };
+}
+function renameSavedOutfit(wardrobeInput, outfitIdInput, nameInput) {
+  const wardrobe = isRecord(wardrobeInput) ? wardrobeInput : {};
+  const outfits = isRecord(wardrobe.outfits) ? wardrobe.outfits : {};
+  const id = safeId(outfitIdInput);
+  const saved = Array.isArray(outfits.saved) ? outfits.saved : [];
+  const owned = cleanIds(outfits.owned, MAX_SAVED_OUTFITS);
+  if (!id || !owned.includes(id)) return { ok: false, error: 'Ese conjunto no pertenece a tu guardarropa.' };
+  const index = saved.findIndex(outfit => isRecord(outfit) && outfit.id === id);
+  if (index < 0) return { ok: false, error: 'No se encontró el conjunto guardado.' };
+  const checkedName = validateOutfitName(nameInput);
+  if (!checkedName.valid) return { ok: false, error: checkedName.errors.join(' ') };
+  const name = nameInput.trim().normalize('NFC');
+  const nextSaved = saved.map((outfit, i) => i === index ? { ...outfit, name } : outfit);
+  const nextWardrobe = { ...wardrobe, outfits: { ...outfits, owned, saved: nextSaved } };
+  return { ok: true, wardrobe: nextWardrobe, outfit: nextSaved[index] };
+}
+function deleteSavedOutfit(wardrobeInput, outfitIdInput) {
+  const wardrobe = isRecord(wardrobeInput) ? wardrobeInput : {};
+  const outfits = isRecord(wardrobe.outfits) ? wardrobe.outfits : {};
+  const id = safeId(outfitIdInput);
+  const saved = Array.isArray(outfits.saved) ? outfits.saved : [];
+  const owned = cleanIds(outfits.owned, MAX_SAVED_OUTFITS);
+  if (!id || !owned.includes(id)) return { ok: false, error: 'Ese conjunto no pertenece a tu guardarropa.' };
+  if (!saved.some(outfit => isRecord(outfit) && outfit.id === id)) return { ok: false, error: 'No se encontró el conjunto guardado.' };
+  const nextOwned = owned.filter(ownedId => ownedId !== id);
+  const activeId = outfits.activeId === id ? null : nextOwned.includes(outfits.activeId) ? outfits.activeId : null;
+  const nextWardrobe = { ...wardrobe, outfits: { ...outfits, owned: nextOwned, saved: saved.filter(outfit => !isRecord(outfit) || outfit.id !== id), activeId } };
+  return { ok: true, wardrobe: nextWardrobe, deletedId: id };
 }
 function normalizeSavedOutfits(input, options = {}) {
   if (!Array.isArray(input)) return [];
@@ -634,6 +700,7 @@ const CharacterSystem = {
   HAIR_STYLE_CATALOG, FACIAL_HAIR_STYLES, MAX_SAVED_OUTFITS, WARDROBE_SLOTS,
   VALID_HOUSES, HOUSE_UNIFORMS, WARDROBE_LAYER_CATALOG, OUTFIT_PRESETS,
   normalizeWardrobeLayers, validateWardrobeLayers, normalizeOutfit, validateOutfit,
+  validateOutfitName, renameSavedOutfit, deleteSavedOutfit,
   cosmeticIdsFromLayers, normalizeCharacterSystem, normalizeUser, migrateUser, applyBodyPreset,
   validateCharacterSystem, validateUser, toLegacyUser
 };

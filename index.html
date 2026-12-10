@@ -5301,19 +5301,19 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     const THREE=await loadThreeForProfile();if(generation!==profile3DGeneration||!container.isConnected)return false;
     const {renderer,scene,camera}=createProfileScene(THREE,container);pendingRenderer=renderer;pendingScene=scene;
     const root=new THREE.Group();scene.add(root);
-    const houseColors={gryffindor:['#8f2430','#d9b64c'],slytherin:['#174b39','#b8b8ad'],ravenclaw:['#24447b','#b58b3e'],hufflepuff:['#bd9226','#27231d']};
     const houseIcons={gryffindor:'🦁',slytherin:'🐍',ravenclaw:'🦅',hufflepuff:'🦡'};
-    const [houseRobe,houseAccent]=houseColors[user.house]||['#33436d','#d8bf7b'];
     const character=window.CharacterViewer.toViewerProfile(user,profile3DPose),pose=character.pose,look=character.legacyLook;
     const body=character.body,face=character.face,hair=character.hair,wardrobe=character.wardrobe,layers=character.wardrobe.layers;
-    const equipped=[...new Set([...(Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[]),...layers.accessories])];
-    const gala=equipped.includes('tunica_gala')||layers.robe==='tunica_formal'||layers.robe==='tunica_gala';
+    const houseRobe=wardrobe.housePalette.primary,houseAccent=wardrobe.housePalette.accent;
+    const equipped=[...new Set([...(Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[]),...wardrobe.cosmetics,...layers.accessories])];
+    const gala=equipped.includes('tunica_gala')||['tunica_formal','tunica_gala'].includes(layers.robe);
+    const winterRobe=['tunica_invierno','capa_invierno'].includes(layers.robe);
     const weasleyScarf=layers.neckwear==='bufanda_weasley'||equipped.includes('bufanda_weasley');
-    const robeColor=!layers.robe?'#4b4352':gala?'#342e49':houseRobe;
-    const scarfColor=weasleyScarf?'#b33336':layers.neckwear==='bufanda_cedric'?'#bd9226':layers.neckwear==='panuelo_pansy'?'#285642':houseRobe;
+    const robeColor=!layers.robe?'#4b4352':gala?'#342e49':winterRobe?'#35465b':houseRobe;
+    const scarfColor=weasleyScarf?'#b33336':layers.neckwear==='bufanda_cedric'?'#bd9226':layers.neckwear==='panuelo_pansy'?'#285642':layers.neckwear==='bufanda_gala'?'#754b78':houseRobe;
     const scarfAccent=weasleyScarf?'#e9c669':houseAccent;
-    const scarfEnabled=['bufanda_casa','bufanda_weasley','bufanda_cedric','panuelo_pansy'].includes(layers.neckwear);
-    const tieEnabled=layers.neckwear==='corbata_casa';
+    const scarfEnabled=!!layers.neckwear&&(['bufanda_casa','bufanda_invierno','bufanda_gala','bufanda_weasley','bufanda_cedric','panuelo_pansy'].includes(layers.neckwear));
+    const tieEnabled=['corbata_casa','corbata_gala'].includes(layers.neckwear);
     root.scale.set(.92+body.build*.0016,.92+body.height*.0016,.92+body.build*.0016);
     const skin=SKIN[body.skin]||'#e8b98f',hairColor=HAIR_COLORS[hair.color]||'#2b201b',eyeColor=EYE_COLORS[face.eyeColor]||'#3a2a1d';
     const hairStyle=hair.styleIndex;
@@ -5336,19 +5336,21 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
 
     // Botas, piernas y túnica con silueta suave, remates dorados y la paleta de su casa.
     const legScale=.78+body.legThickness*.0044;
-    const shoeColor=layers.footwear==='botas_invierno'?'#684b36':layers.footwear==='zapatos_formales'?'#17171e':'#292631';
-    const trousersColor=layers.lower==='leggings_invierno'?'#394252':layers.lower==='pantalon_informal'?'#4d4553':'#353440';
+    const shoeColor=['botas_invierno','botas_quidditch'].includes(layers.footwear)?'#684b36':['zapatos_formales','botines_gala'].includes(layers.footwear)?'#17171e':'#292631';
+    const trousersColor=layers.lower==='leggings_invierno'?'#394252':['pantalon_informal','pantalon_formal'].includes(layers.lower)?'#4d4553':'#353440';
     capsule(root,trousersColor,.13,.4,[-.17,-.62,.005]);capsule(root,trousersColor,.13,.4,[.17,-.62,.005]);
     const leftLeg=capsule(root,shoeColor,.105,.34,[-.17,-.83,.01]);leftLeg.scale.x=legScale;
     const rightLeg=capsule(root,shoeColor,.105,.34,[.17,-.83,.01]);rightLeg.scale.x=legScale;
     orb(root,shoeColor,[-.18,-1.08,.08],[.17*legScale,.11,.23]);orb(root,shoeColor,[.18,-1.08,.08],[.17*legScale,.11,.23]);
     if(layers.cloak){
-      const cloakColor=layers.cloak==='capa_invierno'?'#35465b':houseRobe;
+      const cloakColor=layers.cloak==='capa_invierno'?'#35465b':layers.cloak==='capa_ceremonial'?'#4e3d58':layers.cloak==='capa_quidditch'?houseAccent:houseRobe;
       const cloak=add(root,new THREE.CylinderGeometry(.39,.57,1.12,28,1,false),mat(cloakColor,.88),[0,-.15,-.12]);cloak.scale.set(.96,1,.64);
+      if(layers.cloak==='capa_ceremonial')add(root,new THREE.TorusGeometry(.29,.025,8,32),mat('#e4c56e',.55,.25),[0,.40,-.07],[Math.PI/2,0,0]);
     }
-    if(layers.lower==='falda_uniforme')add(root,new THREE.CylinderGeometry(.24,.48,.45,28,1,true),mat('#34333d'),[0,-.54,.015]);
-    const innerColor=layers.upper==='jersey_casa'?houseRobe:'#4a454a';
-    const robe=add(root,new THREE.CylinderGeometry(.31,.53,.96,36,1,false),mat(layers.robe?robeColor:innerColor),[0,-.11,0]);
+    if(['falda_uniforme','falda_gala'].includes(layers.lower))add(root,new THREE.CylinderGeometry(.24,.48,.45,28,1,true),mat(layers.lower==='falda_gala'?'#554464':'#34333d'),[0,-.54,.015]);
+    const innerColor=['jersey_casa','jersey_invierno'].includes(layers.upper)?houseRobe:'#4a454a';
+    const torsoHeight=layers.robe ? .96 : .64,torsoBottom=layers.robe ? .53 : .38,torsoY=layers.robe ? -.11 : .05;
+    const robe=add(root,new THREE.CylinderGeometry(.31,torsoBottom,torsoHeight,36,1,false),mat(layers.robe?robeColor:innerColor),[0,torsoY,0]);
     robe.scale.set(.86+body.shoulders*.0028,.9+body.torso*.002,.92+body.build*.0018);
     if(layers.robe){
       const hem=add(root,new THREE.CylinderGeometry(.52,.54,.055,36),mat(gala?'#c5a35c':houseAccent,.52,.24),[0,-.59,0]);
@@ -5358,7 +5360,15 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     waistBand.scale.set(.83+body.waist*.003,1,.83+body.waist*.003);
     // Cuello alto y camisa clara asomando sobre la túnica.
     add(root,new THREE.CylinderGeometry(.145,.17,.20,24),mat(skin),[0,.42,0]);
-    const shirt=add(root,new THREE.ConeGeometry(.19,.22,4),mat(layers.upper==='jersey_casa'?houseAccent:'#eadfc7'),[0,.31,.19],[Math.PI,0,Math.PI/4]);
+    const shirt=add(root,new THREE.ConeGeometry(.19,.22,4),mat(['jersey_casa','jersey_invierno'].includes(layers.upper)?houseAccent:layers.upper==='camisa_gala'?'#d8c5a2':'#eadfc7'),[0,.31,.19],[Math.PI,0,Math.PI/4]);
+    if(layers.upper==='jersey_invierno'||layers.robe==='tunica_invierno'){
+      add(root,new THREE.TorusGeometry(.30,.035,8,28),mat('#c9c5bc',.9),[0,.39,0],[Math.PI/2,0,0]);
+      for(let i=0;i<4;i++)add(root,new THREE.BoxGeometry(.68,.025,.018),mat('#b8c2d0',.9),[0,.16-i*.12,.29]);
+    }
+    if(layers.robe==='tunica_gala'){
+      add(root,new THREE.BoxGeometry(.012,.62,.018),mat('#e7ca74',.38,.55),[0,-.04,.31]);
+      for(let i=0;i<2;i++)add(root,new THREE.BoxGeometry(.42,.018,.018),mat('#e7ca74',.42,.4),[0,.02-i*.055,.30]);
+    }
     // Banda de corbata opcional y botones esmaltados.
     if(tieEnabled)add(root,new THREE.BoxGeometry(.11,.72,.025),mat(houseAccent,.42,.28),[0,-.06,.315]);
     for(let i=0;i<3;i++)orb(root,gala?'#f5d98b':houseAccent,[0,.23-i*.17,.34],[.025,.025,.018],mat(gala?'#f5d98b':houseAccent,.3,.4));
@@ -5507,10 +5517,19 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     const heldGlow=new THREE.PointLight(0xffd978,1.8,1.8);heldGlow.position.set(0,.72,.03);heldWand.add(heldGlow);
     const animateMagic=time=>{const pulse=(Math.sin(time*3.1)+1)/2;heldGlow.intensity=1.2+pulse*1.7;heldTip.scale.setScalar(.86+pulse*.32);heldWand.rotation.y=Math.sin(time*1.15)*.045;};
 
-    if(equipped.includes('broche_draco')||gala||equipped.some(id=>id.startsWith('insignia_'))){
+    if(equipped.includes('mascara_navidad')){
+      const maskShape=new THREE.Shape();maskShape.moveTo(-.29,.04);maskShape.quadraticCurveTo(-.16,.16,-.03,.04);maskShape.quadraticCurveTo(0,-.02,.03,.04);maskShape.quadraticCurveTo(.16,.16,.29,.04);maskShape.lineTo(.24,-.08);maskShape.quadraticCurveTo(0,-.14,-.24,-.08);maskShape.closePath();
+      add(head,new THREE.ShapeGeometry(maskShape),mat('#76508d',.42,.25,{side:THREE.DoubleSide}),[0,.02,.335]);
+    }
+    if(equipped.includes('broche_draco')||gala||equipped.some(id=>id.startsWith('insignia_'))||equipped.includes('escudo_ernie')){
       const badgeColor=equipped.includes('broche_draco')?0x65e0c2:gala?0xf1d184:0xffd65c;
       const brooch=add(root,new THREE.OctahedronGeometry(.075,1),mat(badgeColor,.22,.7),[-.22,.12,.37]);
       const glint=new THREE.PointLight(badgeColor,.45,.7);glint.position.copy(brooch.position);root.add(glint);
+    }
+    if(equipped.includes('anillo_blaise'))orb(holdingHand,'#c7c7d2',[.06,-.015,.09],[.035,.025,.028],mat('#d8d9e6',.22,.82));
+    if(equipped.includes('cinta_hannah')){
+      add(head,new THREE.TorusGeometry(.12,.025,8,20),mat('#dfbd4b',.45,.15),[.27,.24,.04],[Math.PI/2,0,0]);
+      orb(head,'#dfbd4b',[.27,.24,.08],[.035,.035,.025]);
     }
     if(equipped.includes('pluma_cho'))capsule(root,'#d7e7f3',.018,.24,[.25,.22,.39],[0,0,-.42]);
     if(equipped.includes('libro_hermione')){
@@ -5638,7 +5657,9 @@ function openParchmentProfile(user,isOwn=false,extraActions=''){
     wardrobeEditorInstance=window.WardrobeEditor.mount($('wardrobeEditorMount'),{
       user,
       onSave:outfit=>emitWardrobeAction('wardrobe:saveOutfit',{outfit}),
-      onApply:selection=>emitWardrobeAction('wardrobe:applyOutfit',selection)
+      onApply:selection=>emitWardrobeAction('wardrobe:applyOutfit',selection),
+      onRename:selection=>emitWardrobeAction('wardrobe:renameOutfit',selection),
+      onDelete:selection=>emitWardrobeAction('wardrobe:deleteOutfit',selection)
     });
   }
 }

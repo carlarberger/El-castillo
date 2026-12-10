@@ -7060,6 +7060,43 @@ io.on('connection', async (socket) => {
       }
     });
 
+    socket.on('wardrobe:renameOutfit', async (data, ack) => {
+      const reply = value => { if (typeof ack === 'function') ack(value); };
+      try {
+        const u = profileUser();
+        if (!u || u.is_npc) return reply({ ok: false, error: 'Inicia sesión con un personaje para renombrar conjuntos.' });
+        const current = CharacterSystem.normalizeUser(u).characterSystem;
+        const renamed = CharacterSystem.renameSavedOutfit(current.wardrobe, data && (data.outfitId || data.id), data && data.name);
+        if (!renamed.ok) return reply(renamed);
+        const wardrobe = { ...current.wardrobe, ...renamed.wardrobe };
+        Object.assign(u, CharacterSystem.toLegacyUser({ ...u, characterSystemVersion: 2, characterSystem: { ...current, wardrobe } }));
+        await saveState(memoryState);
+        socket.emit('profile:update', wardrobeUpdatePayload(u, { wardrobe: u.characterSystem.wardrobe, outfit: renamed.outfit }));
+        reply({ ok: true, outfit: renamed.outfit, wardrobe: u.characterSystem.wardrobe, look: u.look, equippedCosmetics: u.equippedCosmetics });
+      } catch (err) {
+        console.error('Error renombrando conjunto:', err.message);
+        reply({ ok: false, error: 'No se pudo renombrar el conjunto.' });
+      }
+    });
+    socket.on('wardrobe:deleteOutfit', async (data, ack) => {
+      const reply = value => { if (typeof ack === 'function') ack(value); };
+      try {
+        const u = profileUser();
+        if (!u || u.is_npc) return reply({ ok: false, error: 'Inicia sesión con un personaje para eliminar conjuntos.' });
+        const current = CharacterSystem.normalizeUser(u).characterSystem;
+        const deleted = CharacterSystem.deleteSavedOutfit(current.wardrobe, data && (data.outfitId || data.id));
+        if (!deleted.ok) return reply(deleted);
+        const wardrobe = { ...current.wardrobe, ...deleted.wardrobe };
+        Object.assign(u, CharacterSystem.toLegacyUser({ ...u, characterSystemVersion: 2, characterSystem: { ...current, wardrobe } }));
+        await saveState(memoryState);
+        socket.emit('profile:update', wardrobeUpdatePayload(u, { wardrobe: u.characterSystem.wardrobe, deletedOutfitId: deleted.deletedId }));
+        reply({ ok: true, deletedOutfitId: deleted.deletedId, wardrobe: u.characterSystem.wardrobe, look: u.look, equippedCosmetics: u.equippedCosmetics });
+      } catch (err) {
+        console.error('Error eliminando conjunto:', err.message);
+        reply({ ok: false, error: 'No se pudo eliminar el conjunto.' });
+      }
+    });
+
     // Registrar una criatura en el Bestiario al interactuar con ella.
     socket.on('creature:seen', async (data) => {
       try {

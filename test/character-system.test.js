@@ -7,6 +7,7 @@ const path = require('node:path');
 const CharacterSystem = require('../character-system');
 const CharacterEditor = require('../character-editor');
 const CharacterViewer = require('../character-viewer');
+const WardrobeEditor = require('../wardrobe-editor');
 const { sanitizeState, mergeServerAuthority } = require('../server');
 
 function legacyProfile(overrides = {}) {
@@ -35,6 +36,7 @@ function legacyProfile(overrides = {}) {
 test('client and server integrate the same versioned character module', () => {
   const client = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const viewer = fs.readFileSync(path.join(__dirname, '..', 'character-viewer.js'), 'utf8');
+  const wardrobeEditor = fs.readFileSync(path.join(__dirname, '..', 'wardrobe-editor.js'), 'utf8');
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   assert.match(client, /<script src="\/character-system\.js"><\/script>/);
   assert.match(client, /<script src="\/character-viewer\.js"><\/script>/);
@@ -48,6 +50,11 @@ test('client and server integrate the same versioned character module', () => {
   assert.match(client, /window\.CharacterEditor\.mount/);
   assert.match(server, /require\('\.\/character-system'\)/);
   assert.match(server, /CharacterSystem\.validateUser\(normalizedCharacter\)/);
+  assert.match(wardrobeEditor, /data-we-rename/);
+  assert.match(wardrobeEditor, /data-we-delete/);
+  assert.match(wardrobeEditor, /global\.confirm/);
+  assert.match(client, /wardrobe:renameOutfit/);
+  assert.match(client, /wardrobe:deleteOutfit/);
 });
 
 test('migrates legacy appearance, equipment, inventory and companion fields without dropping old fields', () => {
@@ -183,6 +190,8 @@ test('profile viewer projection consumes v2 shape, hair, face and local pose whi
   assert.deepEqual(viewer.hair.gradient, { enabled: true, color: 8 });
   assert.equal(viewer.wardrobe.presetId, 'uniforme_habitual');
   assert.deepEqual(viewer.wardrobe.layers, CharacterSystem.OUTFIT_PRESETS[0].layers);
+  assert.equal(viewer.wardrobe.housePalette.primary, CharacterSystem.HOUSE_UNIFORMS[viewer.house].primary);
+  assert.ok(viewer.wardrobe.cosmetics.includes('bufanda_weasley'));
   assert.ok(Object.isFrozen(viewer) && Object.isFrozen(viewer.hair.categories) && Object.isFrozen(viewer.wardrobe.layers.accessories));
 });
 
@@ -191,13 +200,26 @@ test('wardrobe presets, house uniforms, owned layers and saved outfits normalize
     'Uniforme habitual','Atuendo informal','Atuendo ceremonial','Ropa de invierno','Conjunto personalizado'
   ]);
   assert.deepEqual(Object.keys(CharacterSystem.HOUSE_UNIFORMS).sort(), ['gryffindor','hufflepuff','ravenclaw','slytherin']);
+  assert.ok(CharacterSystem.WARDROBE_LAYER_CATALOG.length >= 45, 'the catalog covers expanded layers and accessories');
+  assert.ok(['uniforme','informal','ceremonial','invierno','quidditch'].every(occasion => CharacterSystem.WARDROBE_LAYER_CATALOG.some(item => item.occasion === occasion)));
+  for (const cosmetic of ['mascara_navidad','anillo_blaise','cinta_hannah','escudo_ernie']) assert.ok(CharacterSystem.WARDROBE_LAYER_CATALOG.some(item => item.cosmeticId === cosmetic));
+  const visualWinter = CharacterSystem.normalizeUser(legacyProfile({
+    unlockedCosmetics: ['mascara_navidad'], equippedCosmetics: ['mascara_navidad'],
+    characterSystem: { wardrobe: { presetId: 'ropa_invierno', layers: { ...CharacterSystem.OUTFIT_PRESETS[3].layers, robe: 'tunica_gala', accessories: ['mascara_navidad'] } } }
+  }));
+  const visualSvg = CharacterEditor.avatarSvg(visualWinter.characterSystem, { house: 'gryffindor' });
+  assert.match(visualSvg, /#37455b/, 'the SVG preview renders the winter cloak');
+  assert.match(visualSvg, /#875d9b/, 'the character editor SVG preview renders the unlocked Yule mask');
+  const wardrobeSvg = WardrobeEditor.previewSvg(visualWinter.characterSystem.wardrobe.layers, 'gryffindor');
+  assert.match(wardrobeSvg, /#37455b/, 'the wardrobe SVG preview renders the winter cloak');
+  assert.match(wardrobeSvg, /#875d9b/, 'the wardrobe SVG preview renders the unlocked Yule mask');
   const old = CharacterSystem.normalizeUser(legacyProfile());
   assert.equal(old.characterSystem.wardrobe.layers.robe, 'tunica_casa');
   assert.deepEqual(old.characterSystem.wardrobe.outfits.saved, []);
   assert.deepEqual(CharacterSystem.toLegacyUser(old).equippedCosmetics, ['bufanda_weasley']);
   assert.deepEqual(CharacterSystem.toLegacyUser(old).unlockedCosmetics, ['bufanda_weasley','tunica_gala']);
 
-  const unlocked = ['gafas_harry','bufanda_weasley','tunica_gala'];
+  const unlocked = ['gafas_harry','bufanda_weasley','tunica_gala','mascara_navidad'];
   const winter = CharacterSystem.OUTFIT_PRESETS.find(preset => preset.id === 'ropa_invierno');
   const outfit = CharacterSystem.normalizeOutfit({
     id: 'outfit_test', name: 'Invierno de casa', presetId: winter.id, house: 'gryffindor', clothingIndex: 3,
@@ -227,6 +249,19 @@ test('wardrobe presets, house uniforms, owned layers and saved outfits normalize
   assert.equal(profile.characterSystem.wardrobe.outfits.saved.length, 1);
   assert.equal(profile.characterSystem.wardrobe.outfits.activeId, outfit.id);
   assert.deepEqual(CharacterSystem.validateUser(profile), { valid: true, errors: [] });
+  const renamed = CharacterSystem.renameSavedOutfit(profile.characterSystem.wardrobe, outfit.id, 'Invierno de Ariadna Ágil');
+  assert.equal(renamed.ok, true);
+  assert.equal(renamed.outfit.name, 'Invierno de Ariadna Ágil');
+  assert.equal(renamed.wardrobe.outfits.activeId, outfit.id, 'renaming preserves the active outfit');
+  assert.equal(CharacterSystem.renameSavedOutfit(profile.characterSystem.wardrobe, outfit.id, 'Nombre <inseguro>').ok, false);
+  assert.equal(CharacterSystem.renameSavedOutfit(profile.characterSystem.wardrobe, outfit.id, 'x'.repeat(33)).ok, false);
+  assert.equal(CharacterSystem.renameSavedOutfit(profile.characterSystem.wardrobe, 'outfit_other', 'Ajeno').ok, false);
+  const deleted = CharacterSystem.deleteSavedOutfit(renamed.wardrobe, outfit.id);
+  assert.equal(deleted.ok, true);
+  assert.equal(deleted.wardrobe.outfits.activeId, null, 'deleting the active outfit clears activeId');
+  assert.deepEqual(deleted.wardrobe.outfits.saved, []);
+  assert.deepEqual(deleted.wardrobe.outfits.owned, []);
+  assert.deepEqual(CharacterSystem.deleteSavedOutfit(profile.characterSystem.wardrobe, 'outfit_other').ok, false);
   const legacy = CharacterSystem.toLegacyUser(profile);
   assert.deepEqual(legacy.unlockedCosmetics, unlocked);
   assert.deepEqual(legacy.equippedCosmetics, ['gafas_harry']);
