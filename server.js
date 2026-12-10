@@ -6,6 +6,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const fs = require('fs');
 const path = require('path');
+const CharacterSystem = require('./character-system');
 const crypto = require('crypto');
 const { promisify } = require('util');
 const scrypt = promisify(crypto.scrypt);
@@ -3361,6 +3362,31 @@ function mergeServerAuthority(serverUser, incomingUser) {
   if (!Array.isArray(incomingUser.equippedCosmetics) && Array.isArray(serverUser.equippedCosmetics)) {
     out.equippedCosmetics = serverUser.equippedCosmetics;
   }
+  // La colección versionada de compañeros y conjuntos conserva únicamente
+  // propiedad ya registrada por el servidor. Los campos mutables (p. ej. activo)
+  // siguen normalizándose contra esa colección después de la fusión.
+  const incomingCharacter = incomingUser.characterSystem && typeof incomingUser.characterSystem === 'object' && !Array.isArray(incomingUser.characterSystem)
+    ? incomingUser.characterSystem : {};
+  const incomingCompanions = incomingCharacter.companions && typeof incomingCharacter.companions === 'object' && !Array.isArray(incomingCharacter.companions)
+    ? incomingCharacter.companions : {};
+  const incomingWardrobe = incomingCharacter.wardrobe && typeof incomingCharacter.wardrobe === 'object' && !Array.isArray(incomingCharacter.wardrobe)
+    ? incomingCharacter.wardrobe : {};
+  const incomingOutfits = incomingWardrobe.outfits && typeof incomingWardrobe.outfits === 'object' && !Array.isArray(incomingWardrobe.outfits)
+    ? incomingWardrobe.outfits : {};
+  const serverCharacter = serverUser.characterSystem && typeof serverUser.characterSystem === 'object' && !Array.isArray(serverUser.characterSystem)
+    ? serverUser.characterSystem : {};
+  const serverCompanions = serverCharacter.companions && typeof serverCharacter.companions === 'object' && !Array.isArray(serverCharacter.companions)
+    ? serverCharacter.companions : {};
+  const serverWardrobe = serverCharacter.wardrobe && typeof serverCharacter.wardrobe === 'object' && !Array.isArray(serverCharacter.wardrobe)
+    ? serverCharacter.wardrobe : {};
+  const serverOutfits = serverWardrobe.outfits && typeof serverWardrobe.outfits === 'object' && !Array.isArray(serverWardrobe.outfits)
+    ? serverWardrobe.outfits : {};
+  out.characterSystemVersion = Number(serverUser.characterSystemVersion) || Number(incomingUser.characterSystemVersion) || CharacterSystem.CHARACTER_SYSTEM_VERSION;
+  out.characterSystem = {
+    ...incomingCharacter,
+    wardrobe: { ...incomingWardrobe, outfits: { ...incomingOutfits, owned: Array.isArray(serverOutfits.owned) ? serverOutfits.owned : [] } },
+    companions: { ...incomingCompanions, collection: Array.isArray(serverCompanions.collection) ? serverCompanions.collection : [] }
+  };
   // Contador de repeticiones de la ceremonia: solo crece (anti-abuso).
   out.wandRedos = Math.max(0, Number(serverUser.wandRedos) || 0, Number(incomingUser.wandRedos) || 0);
   out.profileViews = Math.max(0, Number(serverUser.profileViews) || 0, Number(incomingUser.profileViews) || 0);
@@ -3765,6 +3791,13 @@ function sanitizeState(state) {
     u.unlockedCosmetics = cleanCosmeticIds(u.unlockedCosmetics).filter(id => !!COSMETICS[id]);
     u.equippedCosmetics = cleanIds(u.equippedCosmetics).filter(id => u.unlockedCosmetics.includes(id));
     u.bestiary = cleanIds(u.bestiary).filter(id => !!CREATURES[id]);
+    const characterBefore = JSON.stringify({ version: u.characterSystemVersion, schema: u.characterSystem });
+    let normalizedCharacter = CharacterSystem.normalizeUser(u);
+    if (!CharacterSystem.validateUser(normalizedCharacter).valid) {
+      normalizedCharacter = CharacterSystem.normalizeUser({ ...u, characterSystem: null });
+    }
+    Object.assign(u, normalizedCharacter);
+    if (characterBefore !== JSON.stringify({ version: u.characterSystemVersion, schema: u.characterSystem })) changed = true;
     // Clubes extracurriculares (Tanda 3.2): XP por club y hitos ya entregados.
     // Retrocompatible: un guardado sin `clubs` arranca los tres en cero.
     u.clubs = (u.clubs && typeof u.clubs === 'object' && !Array.isArray(u.clubs)) ? u.clubs : {};

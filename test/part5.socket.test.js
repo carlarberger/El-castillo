@@ -94,6 +94,10 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
 
   const publicPlayer = initial.users.find(user => user.id === 987654321);
   assert.ok(publicPlayer);
+  assert.equal(publicPlayer.characterSystemVersion, 2);
+  assert.equal(publicPlayer.characterSystem.companions.maxActive, 3);
+  const characterModuleResponse = await fetch(`http://127.0.0.1:${address.port}/character-system.js`);
+  assert.equal(characterModuleResponse.status, 200, 'the browser and server share the versioned schema module');
   assert.equal(publicPlayer.hasPass, true);
   assert.equal(Object.hasOwn(publicPlayer, 'pass'), false);
 
@@ -107,12 +111,24 @@ test('Socket.IO hides credentials and rejects identity spoofing and unauthentica
 
   const stateBefore = getMemoryState().users.find(user => user.id === 987654321).points;
   const malicious = { ...initial, users: initial.users.map(user =>
-    user.id === 987654321 ? { ...user, points: 999999, timeTurnerOwned: true } : user
+    user.id === 987654321 ? {
+      ...user,
+      points: 999999,
+      timeTurnerOwned: true,
+      characterSystem: {
+        ...user.characterSystem,
+        wardrobe: { ...user.characterSystem.wardrobe, outfits: { owned: ['forged_set'], activeId: 'forged_set' } },
+        companions: { ...user.characterSystem.companions, collection: [{ id: 'dragon_legendario', active: true, care: { love: 100 }, bond: { score: 100 } }], activeIds: ['dragon_legendario'] }
+      }
+    } : user
   ) };
   socket.emit('sync_db', { db: malicious });
   await new Promise(resolve => setTimeout(resolve, 80));
   assert.equal(getMemoryState().users.find(user => user.id === 987654321).points, stateBefore);
   assert.equal(getMemoryState().users.find(user => user.id === 987654321).timeTurnerOwned, false, 'clients cannot forge Giratiempo ownership');
+  const protectedCharacter = getMemoryState().users.find(user => user.id === 987654321).characterSystem;
+  assert.deepEqual(protectedCharacter.companions.collection, [], 'sync_db drops companions not already owned by the server');
+  assert.deepEqual(protectedCharacter.wardrobe.outfits.owned, [], 'sync_db drops outfit sets not already owned by the server');
 
   const accepted = await emitAck(socket, 'identify', {
     userId: 987654321,

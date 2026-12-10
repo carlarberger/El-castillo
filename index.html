@@ -6,6 +6,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
 <script>window.io=window.io||function(){const c=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('el_castillo_v2'):null,h={};if(c)c.onmessage=e=>{if(e.data&&h[e.data.ev])h[e.data.ev](e.data.p)};return{on(ev,fn){h[ev]=fn},emit(ev,p){if(c)c.postMessage({ev,p})}}}</script>
+<script src="/character-system.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -1841,6 +1842,11 @@ function ensureDbIntegrity(){
     }
     if (!Array.isArray(u.equippedCosmetics)) { u.equippedCosmetics = []; changed = true; }
     if (!Array.isArray(u.bestiary)) { u.bestiary = []; changed = true; }
+    if (window.CharacterSystem) {
+      const characterBefore = JSON.stringify({ version: u.characterSystemVersion, schema: u.characterSystem });
+      Object.assign(u, window.CharacterSystem.normalizeUser(u));
+      if (characterBefore !== JSON.stringify({ version: u.characterSystemVersion, schema: u.characterSystem })) changed = true;
+    }
     if (!Array.isArray(u.guidePages)) { u.guidePages = []; changed = true; }
     // Tanda 2: colecciones de exploración avanzada.
     if (!Array.isArray(u.arithmancyDoors)) { u.arithmancyDoors = []; changed = true; }
