@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const CharacterSystem = require('../character-system');
+const CharacterEditor = require('../character-editor');
 const { sanitizeState, mergeServerAuthority } = require('../server');
 
 function legacyProfile(overrides = {}) {
@@ -34,7 +35,9 @@ test('client and server integrate the same versioned character module', () => {
   const client = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   assert.match(client, /<script src="\/character-system\.js"><\/script>/);
+  assert.match(client, /<script src="\/character-editor\.js"><\/script>/);
   assert.match(client, /window\.CharacterSystem\.normalizeUser\(u\)/);
+  assert.match(client, /window\.CharacterEditor\.mount/);
   assert.match(server, /require\('\.\/character-system'\)/);
   assert.match(server, /CharacterSystem\.validateUser\(normalizedCharacter\)/);
 });
@@ -45,10 +48,18 @@ test('migrates legacy appearance, equipment, inventory and companion fields with
   const migrated = CharacterSystem.normalizeUser(legacy);
   assert.equal(JSON.stringify(legacy), before, 'migration does not mutate the source profile');
   assert.equal(migrated.characterSystemVersion, 2);
-  assert.deepEqual(migrated.characterSystem.body, { skin: 2, baseClothing: 5 });
-  assert.deepEqual(migrated.characterSystem.face, { eyeColor: 3, eyes: 2, features: 1, facialHair: 'none' });
-  assert.deepEqual(migrated.characterSystem.hair, { styleIndex: 4, style: 'rizado', color: 6 });
-  assert.deepEqual(migrated.characterSystem.appearance, { pacifier: true });
+  assert.deepEqual(migrated.characterSystem.body, { base: 'equilibrada', skin: 2, baseClothing: 5, height: 50, build: 50, shoulders: 50, torso: 50, waist: 50, hips: 50, armThickness: 50, legThickness: 50 });
+  assert.equal(migrated.characterSystem.face.eyeColor, 3);
+  assert.equal(migrated.characterSystem.face.eyes.variant, 2);
+  assert.equal(migrated.characterSystem.face.eyes.size, 50);
+  assert.equal(migrated.characterSystem.face.features, 1);
+  assert.equal(migrated.characterSystem.face.details.freckles, true);
+  assert.equal(migrated.characterSystem.face.expression, 'neutral');
+  assert.equal(migrated.characterSystem.hair.styleIndex, 4);
+  assert.equal(migrated.characterSystem.hair.styleId, 'extraLong');
+  assert.equal(migrated.characterSystem.hair.style, 'rizado');
+  assert.equal(migrated.characterSystem.hair.color, 6);
+  assert.deepEqual(migrated.characterSystem.appearance, { pacifier: true, skinTone: 2, clothingStyle: 5, accessory: null });
   assert.deepEqual(migrated.characterSystem.wardrobe.unlocked, ['bufanda_weasley', 'tunica_gala']);
   assert.deepEqual(migrated.characterSystem.wardrobe.equipped, ['bufanda_weasley']);
   assert.deepEqual(migrated.characterSystem.equipment.wand, legacy.wand);
@@ -64,6 +75,68 @@ test('migrates legacy appearance, equipment, inventory and companion fields with
     assert.ok(Object.hasOwn(migrated, key), `legacy field ${key} remains available`);
   }
   assert.deepEqual(CharacterSystem.validateUser(migrated), { valid: true, errors: [] });
+});
+
+test('extended body, face and hair fields have bounded defaults, ranges and reversible legacy mappings', () => {
+  const migrated = CharacterSystem.migrateUser(legacyProfile());
+  const c = migrated.characterSystem;
+  assert.equal(c.body.base, 'equilibrada');
+  for (const field of ['height','build','shoulders','torso','waist','hips','armThickness','legThickness']) assert.equal(c.body[field], 50);
+  assert.deepEqual(CharacterSystem.BODY_BASES, ['estilizada','equilibrada','robusta']);
+  assert.deepEqual(CharacterSystem.FACE_BASES, ['ovalado','redondeado','cuadrado','alargado','corazon']);
+  assert.deepEqual(CharacterSystem.FACE_EXPRESSIONS, ['neutral','sonriente','seria','sorprendida','molesta']);
+  assert.ok(CharacterSystem.HAIR_STYLE_CATALOG.some(style => style.categories.includes('trenzados')));
+  assert.ok(CharacterSystem.HAIR_STYLE_CATALOG.some(style => style.categories.includes('ondulados')));
+  const preset = CharacterSystem.applyBodyPreset(c, 'robusta');
+  assert.equal(preset.body.base, 'robusta');
+  assert.equal(preset.body.build, CharacterSystem.BODY_PRESETS.robusta.build);
+  const canonicalOnly = CharacterSystem.normalizeUser({ id: 3, username: 'V2', look: {}, characterSystem: {
+    body: { skin: 4, baseClothing: 2, height: 70 }, face: { eyeColor: 6, eyes: { variant: 5 }, facialHair: 'goatee' },
+    hair: { styleId: 'wavy_shag', styleIndex: 4, color: 8, facialHair: 'goatee' }, appearance: { pacifier: true }
+  } }).characterSystem;
+  assert.equal(canonicalOnly.body.skin, 4);
+  assert.equal(canonicalOnly.face.eyeColor, 6);
+  assert.equal(canonicalOnly.hair.color, 8);
+  assert.equal(canonicalOnly.hair.styleId, 'wavy_shag');
+  assert.equal(canonicalOnly.appearance.pacifier, true);
+
+  const corrupt = CharacterSystem.normalizeUser(legacyProfile({ look: { ...legacyProfile().look, skin: -8, clothing: 1001, eyeColor: 40, hairColor: -2, hair: 99, eyes: 99, features: 99, facialHair: 'invalid' }, characterSystem: {
+    body: { base: 'gigante', height: -40, build: 140, shoulders: 51.4, torso: 'x', waist: 50, hips: 50, armThickness: 50, legThickness: 50 },
+    face: { base: 'alien', jaw: -10, cheekbones: 400, eyes: { shape: 'laser', size: 200, separation: -4, tilt: 90 }, eyebrows: { shape: 'horns', thickness: 120, arch: -2 }, nose: { size: 200, width: -10 }, lips: { size: 44, fullness: 150 }, ears: { size: -1, angle: -90 }, details: { freckles: 'yes', moles: 50, scars: -2, darkCircles: 999, blush: -1, magicalMark: 'dragon' }, expression: 'furious' },
+    hair: { styleId: 'unknown', styleIndex: 120, color: -2, bangs: { enabled: 1, type: 'sideways' }, highlights: { enabled: true, color: 999 }, gradient: { enabled: false, color: -5 }, facialHair: 'invalid' }
+  } }));
+  const safe = corrupt.characterSystem;
+  assert.equal(safe.body.base, 'equilibrada');
+  assert.equal(safe.body.height, 0);
+  assert.equal(safe.body.build, 100);
+  assert.equal(safe.body.shoulders, 51);
+  assert.equal(safe.face.base, 'ovalado');
+  assert.equal(safe.face.jaw, 0);
+  assert.equal(safe.face.cheekbones, 100);
+  assert.equal(safe.face.eyes.size, 100);
+  assert.equal(safe.face.eyes.separation, 0);
+  assert.equal(safe.face.eyes.tilt, 30);
+  assert.equal(safe.face.details.moles, 5);
+  assert.equal(safe.face.details.scars, 0);
+  assert.equal(safe.face.details.darkCircles, 100);
+  assert.equal(safe.face.expression, 'neutral');
+  assert.equal(safe.hair.styleId, 'buzzcut');
+  assert.equal(safe.hair.color, 0);
+  assert.equal(safe.hair.bangs.enabled, false);
+  assert.equal(safe.hair.bangs.type, 'recto');
+  assert.equal(safe.hair.highlights.color, 2);
+  assert.deepEqual(CharacterSystem.validateUser(corrupt), { valid: true, errors: [] });
+  const legacy = CharacterSystem.toLegacyUser(corrupt);
+  assert.equal(legacy.look.hair, safe.hair.styleIndex);
+  assert.equal(legacy.look.hairColor, safe.hair.color);
+  assert.equal(legacy.look.eyes, safe.face.eyes.variant);
+  const preview = CharacterEditor.avatarSvg(safe, {
+    skinColors: ['#f6d7bd','#e8b98f','#c98e63','#9a6440','#6b4128'].map(color => ({ color })),
+    hairColors: Array.from({ length: 10 }, (_, i) => ({ color: `#${String(i).repeat(6)}` })),
+    eyeColors: Array.from({ length: 7 }, () => ({ color: '#332211' }))
+  });
+  assert.match(preview, /<svg[\s\S]*?aria-label="Vista previa"/);
+  assert.match(preview, /viewBox="0 0 120 184"/);
 });
 
 test('migration is idempotent and its legacy projection round-trips fields used by current gameplay', () => {
@@ -113,22 +186,31 @@ test('invalid schema data is bounded and normalized; validation rejects malforme
   malformed.companions.activeIds = ['ghost', 'comp_1', 'comp_2', 'comp_3'];
   malformed.wardrobe.equipped = ['not_owned'];
   malformed.wardrobe.outfits.activeId = 'set_not_owned';
-  malformed.body.skin = -1;
+  malformed.body.height = 101;
+  malformed.face.eyes.size = 101;
+  malformed.hair.color = 99;
   const validation = CharacterSystem.validateCharacterSystem(malformed);
   assert.equal(validation.valid, false);
   assert.ok(validation.errors.some(error => error.includes('no pertenecientes')));
   assert.ok(validation.errors.some(error => error.includes('prendas desbloqueadas')));
   assert.ok(validation.errors.some(error => error.includes('conjuntos desbloqueados')));
-  assert.ok(validation.errors.some(error => error.includes('índice')));
+  assert.ok(validation.errors.some(error => error.includes('body.height fuera de rango')));
+  assert.ok(validation.errors.some(error => error.includes('face.eyes.size fuera de rango')));
+  assert.ok(validation.errors.some(error => error.includes('hair.color fuera de rango')));
 });
 
 test('server sanitization migrates old users and server authority rejects forged companion/set ownership', () => {
-  const legacy = legacyProfile({ pet: 'gato', petLove: 73 });
+  const legacy = legacyProfile({ pet: 'gato', petLove: 73, characterSystem: {
+    body: { height: 900 }, face: { eyes: { size: -30 } }, hair: { bangs: { enabled: true, type: 'impossible' } }
+  } });
   const state = sanitizeState({ users: [legacy], schoolYear: 1 });
   const sanitized = state.users.find(user => user.id === legacy.id);
   assert.equal(sanitized.characterSystemVersion, 2);
   assert.equal(sanitized.characterSystem.companions.collection[0].id, 'gato');
   assert.equal(sanitized.characterSystem.companions.collection[0].care.love, 73);
+  assert.equal(sanitized.characterSystem.body.height, 100, 'server sanitizer bounds body proportions');
+  assert.equal(sanitized.characterSystem.face.eyes.size, 0, 'server sanitizer bounds facial parameters');
+  assert.equal(sanitized.characterSystem.hair.bangs.type, 'recto', 'server sanitizer replaces unsupported hair variants');
 
   const serverUser = CharacterSystem.normalizeUser(legacyProfile({
     characterSystem: {

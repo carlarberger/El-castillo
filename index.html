@@ -7,6 +7,7 @@
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
 <script>window.io=window.io||function(){const c=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('el_castillo_v2'):null,h={};if(c)c.onmessage=e=>{if(e.data&&h[e.data.ev])h[e.data.ev](e.data.p)};return{on(ev,fn){h[ev]=fn},emit(ev,p){if(c)c.postMessage({ev,p})}}}</script>
 <script src="/character-system.js"></script>
+<script src="/character-editor.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -3123,6 +3124,9 @@ const API={
     u.username=name;
     reviveDeletedUser(u);
     u.look=lookOf(d);
+    if(d.characterSystem&&window.CharacterSystem){
+      Object.assign(u,window.CharacterSystem.toLegacyUser({...u,look:u.look,characterSystemVersion:2,characterSystem:d.characterSystem}));
+    }
     u.gender=normGender(d.gender);
     u.romancePref=normRomancePref(d.romancePref);
     u.birthDay=birthdayPart(d.birthDay,'day');
@@ -7002,9 +7006,31 @@ function openLoginModal(){
 function openEditChar(){
   const u=me();if(!u)return newStudent();
   draftNew=false;
-  const lk=u.look||DEFAULT_LOOKS[0];
-  draft={name:u.username,pass:'',house:u.house||'ravenclaw',skin:lk.skin??0,hair:lk.hair??0,hairColor:lk.hairColor??0,eyeColor:lk.eyeColor??0,features:lk.features??0,clothing:lk.clothing??0,style:lk.style||'corto',eyes:lk.eyes??0,pet:null,facialHair:FACIAL_HAIR_IDS.includes(lk.facialHair)?lk.facialHair:'none',pacifier:lk.pacifier===true,gender:normGender(u.gender),romancePref:normRomancePref(u.romancePref),birthDay:u.birthDay||null,birthMonth:u.birthMonth||null};
-  openModal(`<h3 style="font-size:20px">🎨 Editar apariencia y contraseña</h3>${creatorHTML()}`,true);
+  const lk=u.look||DEFAULT_LOOKS[0],profile=window.CharacterSystem.normalizeUser(u).characterSystem;
+  const accountFields=`<section class="ce-account" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)">
+    <label class="ce-field"><span>Nombre</span><input id="ceName" type="text" maxlength="18" value="${esc(u.username)}" autocomplete="off"></label>
+    <label class="ce-field"><span>Nueva contraseña</span><input id="cePass" type="password" maxlength="32" value="" placeholder="Dejar vacío para no cambiar" autocomplete="new-password"></label>
+    ${u.house?'':`<label class="ce-field"><span>Casa</span><select id="ceHouse">${HOUSES.map(h=>`<option value="${h.id}">${h.name}</option>`).join('')}</select></label>`}
+    <label class="ce-field"><span>Identidad</span><select id="ceGender">${GENDER_IDS.map(id=>`<option value="${id}" ${normGender(u.gender)===id?'selected':''}>${GENDER_LABEL[id]}</option>`).join('')}</select></label>
+    <label class="ce-field"><span>Preferencia</span><select id="ceRomance">${ROMANCE_PREF_IDS.map(id=>`<option value="${id}" ${normRomancePref(u.romancePref)===id?'selected':''}>${ROMANCE_PREF_LABEL[id]}</option>`).join('')}</select></label>
+    <label class="ce-field"><span>Cumpleaños</span><span style="display:flex;gap:6px"><select id="ceBirthDay" aria-label="Día de cumpleaños"><option value="">Día</option>${Array.from({length:31},(_,i)=>i+1).map(day=>`<option value="${day}" ${Number(u.birthDay)===day?'selected':''}>${day}</option>`).join('')}</select><select id="ceBirthMonth" aria-label="Mes de cumpleaños"><option value="">Mes</option>${MONTH_NAMES.map((month,i)=>`<option value="${i+1}" ${Number(u.birthMonth)===i+1?'selected':''}>${month}</option>`).join('')}</select></span></label>
+  </section>`;
+  openModal(`<h3 style="font-size:20px">🎨 Editor de apariencia</h3><p class="muted" style="font-size:12px;margin-bottom:8px">Ajusta cuerpo, rostro y cabello. Vestimenta desbloqueable, inventario y equipamiento permanecen separados.</p>${accountFields}<div id="characterEditorMount"></div>`,true,'character-editor-modal');
+  const editorRoot=$('characterEditorMount');if(!editorRoot||!window.CharacterEditor)return;
+  window.CharacterEditor.mount(editorRoot,{
+    profile,legacyUser:u,legacyLook:lk,house:u.house,
+    skinColors:SKIN.map((color,i)=>({color,label:SKINN[i]})),
+    hairColors:HAIR_COLORS.map((color,i)=>({color,label:HAIR_COLORN[i]})),
+    eyeColors:EYE_COLORS.map((color,i)=>({color,label:EYE_COLORN[i]})),
+    eyeVariants:EYE_VARIATSN,clothingOptions:CLOTHINGN,facialHairOptions:FACIAL_HAIRS,
+    onCancel:closeModal,
+    onSave:(characterSystem,look)=>{
+      const projected=window.CharacterSystem.toLegacyUser({...u,look,characterSystemVersion:2,characterSystem});
+      const day=$('ceBirthDay')?.value,month=$('ceBirthMonth')?.value;
+      const payload={...projected.look,name:$('ceName')?.value||u.username,pass:$('cePass')?.value||'',house:$('ceHouse')?.value||u.house,gender:$('ceGender')?.value||u.gender,romancePref:$('ceRomance')?.value||u.romancePref,birthDay:day?Number(day):null,birthMonth:month?Number(month):null,characterSystem};
+      API.editChar(payload);closeModal();toast('Apariencia del personaje actualizada.');
+    }
+  });
 }
 function customEvent(){openModal(`<h3 style="font-size:20px">Convocar evento</h3><input id="evName" type="text" value="Exámenes T.I.M.O." style="width:100%" aria-label="Nombre"><input id="evDesc" type="text" value="Todas las clases otorgan triple puntuación." style="width:100%" aria-label="Descripción"><select id="evMult" style="width:100%" aria-label="Multiplicador"><option value="1.5">x1.5</option><option value="2">x2</option><option value="3" selected>x3</option><option value="5">x5</option></select><div class="row"><button class="btn" data-do="closeModal" type="button">Cancelar</button><button class="btn gold" data-do="evGo" type="button">Activar</button></div>`)}
 let npcFilterMode='myhouse';
