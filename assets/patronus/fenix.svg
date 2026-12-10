@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Fénix resplandeciente</title>
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#d7efff"/><stop offset="1" stop-color="#83b8ee"/></linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g fill="url(#silver)" stroke="url(#silver)" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <path stroke-width="5" d="M254 190C211 139 156 114 81 119c34 17 56 42 69 76-46-17-82-15-111 8 59 2 99 23 126 66-42-3-76 7-101 34 62-13 111-2 151 35-7 39-17 72-30 101l50-26 20 47 20-47 50 26c-13-29-23-62-30-101 40-37 89-48 151-35-25-27-59-37-101-34 27-43 67-64 126-66-29-23-65-25-111-8 13-34 35-59 69-76-75-5-130 20-173 71z"/>
+    <path stroke-width="4" d="M255 189c-23 28-33 58-29 93 5 36 15 62 29 81 14-19 24-45 29-81 4-35-6-65-29-93z"/>
+    <path d="m267 191 37 4-30 20z"/><path fill="none" stroke-width="5" d="M234 361c-8 26-7 49 3 70m39-70c8 26 7 49-3 70"/>
+  </g>
+  <g fill="#eaf7ff"><circle cx="126" cy="84" r="4"/><circle cx="388" cy="105" r="3"/><circle cx="416" cy="325" r="5"/><circle cx="96" cy="329" r="3"/></g>
+</svg>

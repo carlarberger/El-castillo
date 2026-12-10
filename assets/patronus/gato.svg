@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Gato espectral</title>
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#c9e9ff"/><stop offset="1" stop-color="#78aeea"/></linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g fill="url(#silver)" stroke="url(#silver)" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <path stroke-width="5" d="M163 218 149 139l71 42c22-9 49-10 72-2l66-49-4 87c23 27 35 63 29 101-7 48-42 77-99 82l7 48h-26l-15-46-28 1-14 45h-26l7-51c-50-14-77-47-78-95-1-36 15-68 52-83z"/>
+    <path fill="none" stroke-width="5" d="m218 220 27 7m41-8-26 9m-19 28 17 10 17-10m-55 18-45 5m47 9-45 13m107-27 46 5m-46 9 46 13m-171-74-32-38m245 33 31-31"/>
+    <circle cx="225" cy="232" r="5" fill="#21345e" stroke="none"/><circle cx="280" cy="231" r="5" fill="#21345e" stroke="none"/>
+  </g>
+  <g fill="#eaf7ff"><circle cx="111" cy="110" r="4"/><circle cx="386" cy="117" r="3"/><circle cx="404" cy="347" r="5"/><circle cx="120" cy="375" r="3"/></g>
+</svg>
