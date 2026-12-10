@@ -126,7 +126,8 @@ test('3D profile framing, top-bar clock placement and authoritative match deleti
   const characterEnd = clientSource.indexOf('async function renderWand3D(', characterStart);
   const characterRenderer = clientSource.slice(characterStart, characterEnd);
   assert.match(characterRenderer, /new THREE\.CapsuleGeometry/);
-  assert.match(characterRenderer, /look\.hairColor/);
+  assert.match(characterRenderer, /CharacterViewer\.toViewerProfile/);
+  assert.match(characterRenderer, /HAIR_COLORS\[hair\.color\]/);
   assert.match(characterRenderer, /gafas_harry/);
   const framingStart = clientSource.indexOf('function activateProfile3D(');
   const framingEnd = clientSource.indexOf('async function renderCharacter3D(', framingStart);

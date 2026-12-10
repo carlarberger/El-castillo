@@ -198,7 +198,7 @@
   const styles = `<style>
     .ce-editor{--ce-line:rgba(126,112,157,.34);display:grid;gap:12px;color:#f2edf8}
     .ce-preview-row{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:1px solid var(--ce-line);border-radius:12px;background:linear-gradient(140deg,rgba(31,27,58,.9),rgba(18,16,38,.94))}
-    .ce-preview-card{min-height:142px;display:grid;place-items:center;border-radius:10px;background:radial-gradient(ellipse at 50% 35%,rgba(141,125,198,.24),transparent 68%),rgba(8,8,22,.46);overflow:hidden}
+    .ce-preview-card{min-height:142px;display:grid;place-items:center;border-radius:10px;background:radial-gradient(ellipse at 50% 35%,rgba(141,125,198,.24),transparent 68%),rgba(8,8,22,.46);overflow:hidden}.ce-preview-3d{width:100%;height:142px}.ce-preview-3d[hidden]{display:none}
     .ce-avatar{width:110px;height:142px;max-width:100%;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35))}
     .ce-preview-copy{display:grid;gap:8px;min-width:0}.ce-preview-copy strong{color:#e4c979}.ce-preview-copy p{font-size:12px;color:#c6bfd8;margin:0}
     .ce-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.ce-compare[hidden]{display:none}.ce-compare>div{display:grid;justify-items:center;gap:3px;padding:6px;border:1px solid var(--ce-line);border-radius:9px;background:rgba(8,8,22,.45);font-size:11px}.ce-compare .ce-avatar{width:78px;height:100px}
@@ -219,12 +219,14 @@
     const legacyLook = clone(options.legacyLook || {});
     let activeTab = 'body';
     let comparing = false;
+    let preview3D = false;
+    let preview3DStale = false;
     const colors = { skinColors: options.skinColors || [], hairColors: options.hairColors || [], eyeColors: options.eyeColors || [] };
     const previewOptions = { ...colors, house: options.house };
 
     const render = () => {
       root.innerHTML = `${styles}<div class="ce-editor">
-        <div class="ce-preview-row"><div class="ce-preview-card" data-ce-preview>${avatarSvg(profile, previewOptions)}</div><div class="ce-preview-copy"><strong>Vista previa instantánea</strong><p>La silueta cambia al mover los controles. Es un retrato 2D del perfil, no un modelo que se mueva en el mundo.</p><div class="ce-toolbar"><button class="btn sm" type="button" data-ce-action="compare" aria-pressed="${comparing}">${comparing ? 'Ocultar comparación' : '↔ Comparar cambios'}</button></div></div></div>
+        <div class="ce-preview-row"><div class="ce-preview-card"><div data-ce-preview-flat ${preview3D ? 'hidden' : ''}>${avatarSvg(profile, previewOptions)}</div><div class="ce-preview-3d" data-ce-preview-3d ${preview3D ? '' : 'hidden'}></div></div><div class="ce-preview-copy"><strong>Vista previa instantánea</strong><p>El retrato 2D se actualiza al instante. El visor 3D es opcional y solo muestra una pose estática del perfil.</p><div class="ce-toolbar"><button class="btn sm" type="button" data-ce-action="three">${preview3D ? (preview3DStale ? 'Actualizar 3D' : 'Actualizar visor 3D') : 'Ver en 3D'}</button><button class="btn sm" type="button" data-ce-action="flat" ${preview3D ? '' : 'hidden'}>Volver a 2D</button><button class="btn sm" type="button" data-ce-action="compare" aria-pressed="${comparing}">${comparing ? 'Ocultar comparación' : '↔ Comparar cambios'}</button></div></div></div>
         <div class="ce-compare" data-ce-compare ${comparing ? '' : 'hidden'}><div><span>Antes</span>${avatarSvg(original, previewOptions, 'Apariencia anterior')}</div><div><span>Ahora</span><div data-ce-current>${avatarSvg(profile, previewOptions, 'Apariencia actual')}</div></div></div>
         <nav class="ce-tabs" role="tablist" aria-label="Categorías de apariencia">${TABS.map(([id, label]) => `<button class="ce-tab" id="ce-tab-${id}" type="button" role="tab" aria-controls="ce-panel-${id}" aria-selected="${activeTab === id}" data-ce-tab="${id}">${label}</button>`).join('')}</nav>
         ${TABS.map(([id]) => `<section class="ce-panel ${activeTab === id ? 'is-active' : ''}" id="ce-panel-${id}" role="tabpanel" aria-labelledby="ce-tab-${id}" data-ce-panel="${id}" ${activeTab === id ? '' : 'hidden'}>${controlsMarkup(profile, options, id)}</section>`).join('')}
@@ -233,8 +235,10 @@
       </div>`;
     };
     const refreshPreview = () => {
-      const preview = root.querySelector('[data-ce-preview]');
+      const preview = root.querySelector('[data-ce-preview-flat]');
       if (preview) preview.innerHTML = avatarSvg(profile, previewOptions);
+      const threeButton = root.querySelector('[data-ce-action="three"]');
+      if (threeButton && preview3D) threeButton.textContent = preview3DStale ? 'Actualizar 3D' : 'Actualizar visor 3D';
       const current = root.querySelector('[data-ce-current]');
       if (current) current.innerHTML = avatarSvg(profile, previewOptions, 'Apariencia actual');
       root.querySelectorAll('[data-value-for]').forEach(output => {
@@ -242,6 +246,15 @@
         output.textContent = `${val}${output.closest('.ce-range')?.querySelector('input')?.dataset.path.endsWith('.tilt') || output.closest('.ce-range')?.querySelector('input')?.dataset.path.endsWith('.angle') ? '°' : ''}`;
       });
       if (typeof options.onPreview === 'function') options.onPreview(profile);
+    };
+    const leave3DPreview = () => {
+      const host = root.querySelector('[data-ce-preview-3d]');
+      if (typeof options.onPreview3D === 'function') options.onPreview3D(clone(profile), host, false, false, clone(legacyLook));
+      if (host) { host.hidden = true; host.replaceChildren(); }
+      const flat = root.querySelector('[data-ce-preview-flat]'); if (flat) flat.hidden = false;
+      const threeButton = root.querySelector('[data-ce-action="three"]'); if (threeButton) threeButton.textContent = 'Ver en 3D';
+      const flatButton = root.querySelector('[data-ce-action="flat"]'); if (flatButton) flatButton.hidden = true;
+      preview3D = false; preview3DStale = false;
     };
     const syncLegacyFields = path => {
       if (path === 'body.skin') legacyLook.skin = profile.body.skin;
@@ -280,7 +293,27 @@
       }
       const action = event.target.closest('[data-ce-action]');
       if (!action || !root.contains(action)) return;
-      if (action.dataset.ceAction === 'compare') { comparing = !comparing; render(); return; }
+      if (action.dataset.ceAction === 'compare') {
+        comparing = !comparing;
+        const comparePanel = root.querySelector('[data-ce-compare]'); if (comparePanel) comparePanel.hidden = !comparing;
+        action.textContent = comparing ? 'Ocultar comparación' : '↔ Comparar cambios'; action.setAttribute('aria-pressed', String(comparing)); return;
+      }
+      if (action.dataset.ceAction === 'flat') { leave3DPreview(); return; }
+      if (action.dataset.ceAction === 'three') {
+        if (typeof options.onPreview3D !== 'function') return;
+        const host = root.querySelector('[data-ce-preview-3d]'), flat = root.querySelector('[data-ce-preview-flat]');
+        if (!host) return;
+        const refreshing = preview3D;
+        preview3D = true; preview3DStale = false; host.hidden = false; if (flat) flat.hidden = true;
+        const flatButton = root.querySelector('[data-ce-action="flat"]'); if (flatButton) flatButton.hidden = false;
+        action.textContent = 'Preparando 3D…'; action.disabled = true;
+        Promise.resolve(options.onPreview3D(clone(profile), host, true, refreshing, clone(legacyLook))).then(ok => {
+          action.disabled = false;
+          if (ok === false) { if (!preview3D) return; leave3DPreview(); const status = root.querySelector('[data-ce-error]'); if (status) status.textContent = 'No se pudo iniciar WebGL; continúa con la vista previa 2D.'; }
+          else if (preview3D) { preview3DStale = false; refreshPreview(); }
+        }).catch(error => { action.disabled = false; if (!preview3D) return; leave3DPreview(); const status = root.querySelector('[data-ce-error]'); if (status) status.textContent = error.message || 'No se pudo actualizar el visor 3D.'; });
+        return;
+      }
       if (action.dataset.ceAction === 'cancel') { if (typeof options.onCancel === 'function') options.onCancel(); return; }
       if (action.dataset.ceAction === 'save') {
         const status = root.querySelector('[data-ce-error]');
@@ -302,6 +335,7 @@
       else if (control.dataset.valueType === 'number' || control.type === 'range') value = Number(control.value);
       else value = control.value;
       if (path === 'body.base') {
+        if (preview3D) leave3DPreview();
         profile = SYSTEM.applyBodyPreset(profile, value);
         render();
         return;
@@ -312,6 +346,7 @@
         if (entry) { profile.hair.styleIndex = entry.legacyIndex; profile.hair.categories = entry.categories.slice(); }
       }
       syncLegacyFields(path);
+      if (preview3D) preview3DStale = true;
       refreshPreview();
     };
     root.addEventListener('input', update);
@@ -321,7 +356,7 @@
     return {
       getProfile: () => clone(profile),
       getLegacyLook: () => clone(legacyLook),
-      destroy: () => { root.replaceChildren(); }
+      destroy: () => { if (preview3D) leave3DPreview(); root.replaceChildren(); }
     };
   }
 

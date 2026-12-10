@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const CharacterSystem = require('../character-system');
 const CharacterEditor = require('../character-editor');
+const CharacterViewer = require('../character-viewer');
 const { sanitizeState, mergeServerAuthority } = require('../server');
 
 function legacyProfile(overrides = {}) {
@@ -33,9 +34,16 @@ function legacyProfile(overrides = {}) {
 
 test('client and server integrate the same versioned character module', () => {
   const client = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const viewer = fs.readFileSync(path.join(__dirname, '..', 'character-viewer.js'), 'utf8');
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   assert.match(client, /<script src="\/character-system\.js"><\/script>/);
+  assert.match(client, /<script src="\/character-viewer\.js"><\/script>/);
   assert.match(client, /<script src="\/character-editor\.js"><\/script>/);
+  assert.match(client, /window\.CharacterViewer\.toViewerProfile\(user,profile3DPose\)/);
+  assert.match(client, /onPreview3D:\(characterSystem,host,enabled,refreshing,look\)/);
+  assert.match(client, /function disposeProfileScene\(renderer,scene\)/);
+  assert.match(client, /frameInterval=compact\?1000\/30:1000\/45/);
+  assert.doesNotMatch(viewer, /sync_db|socket\.emit/);
   assert.match(client, /window\.CharacterSystem\.normalizeUser\(u\)/);
   assert.match(client, /window\.CharacterEditor\.mount/);
   assert.match(server, /require\('\.\/character-system'\)/);
@@ -137,6 +145,43 @@ test('extended body, face and hair fields have bounded defaults, ranges and reve
   });
   assert.match(preview, /<svg[\s\S]*?aria-label="Vista previa"/);
   assert.match(preview, /viewBox="0 0 120 184"/);
+});
+
+test('profile viewer projection consumes v2 shape, hair, face and local pose while retaining legacy migration', () => {
+  const oldViewer = CharacterViewer.toViewerProfile(legacyProfile(), 'invalid-pose');
+  assert.equal(oldViewer.version, 2);
+  assert.equal(oldViewer.pose, 'neutral');
+  assert.equal(oldViewer.body.skin, 2);
+  assert.equal(oldViewer.hair.styleIndex, 4);
+  assert.equal(oldViewer.face.eyeColor, 3);
+
+  const base = CharacterSystem.normalizeUser(legacyProfile());
+  const modern = {
+    ...base,
+    look: { ...base.look, hair: 14, hairColor: 7, eyeColor: 5 },
+    characterSystem: {
+      ...base.characterSystem,
+      body: { ...base.characterSystem.body, base: 'robusta', height: 82, build: 74, shoulders: 69, waist: 63 },
+      face: { ...base.characterSystem.face, expression: 'sorprendida', eyeColor: 5, eyes: { ...base.characterSystem.face.eyes, size: 76, separation: 62 } },
+      hair: {
+        ...base.characterSystem.hair, styleId: 'french_braid', styleIndex: 14, color: 7,
+        bangs: { enabled: true, type: 'cortina' }, highlights: { enabled: true, color: 4 }, gradient: { enabled: true, color: 8 }
+      }
+    }
+  };
+  const viewer = CharacterViewer.toViewerProfile(modern, 'guardia');
+  assert.equal(viewer.pose, 'guardia');
+  assert.equal(viewer.body.base, 'robusta');
+  assert.equal(viewer.body.height, 82);
+  assert.equal(viewer.body.shoulders, 69);
+  assert.equal(viewer.face.expression, 'sorprendida');
+  assert.equal(viewer.face.eyeColor, 5);
+  assert.equal(viewer.hair.styleId, 'french_braid');
+  assert.equal(viewer.hair.color, 7);
+  assert.deepEqual(viewer.hair.bangs, { enabled: true, type: 'cortina' });
+  assert.deepEqual(viewer.hair.highlights, { enabled: true, color: 4 });
+  assert.deepEqual(viewer.hair.gradient, { enabled: true, color: 8 });
+  assert.ok(Object.isFrozen(viewer) && Object.isFrozen(viewer.hair.categories));
 });
 
 test('migration is idempotent and its legacy projection round-trips fields used by current gameplay', () => {
