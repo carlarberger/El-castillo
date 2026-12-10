@@ -207,6 +207,17 @@ select{width:auto}
 .mapbox{position:relative;overflow:auto;overscroll-behavior:contain;border-radius:14px;border:1px solid var(--line);background:linear-gradient(145deg,#18201f,#111425 65%,#1c1a2e);min-height:420px}
 .mapbox::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.42;background:radial-gradient(2px 2px at 12% 28%,rgba(255,236,177,.8),transparent 65%),radial-gradient(1.5px 1.5px at 61% 18%,rgba(176,219,255,.8),transparent 65%),radial-gradient(2px 2px at 82% 72%,rgba(255,221,132,.7),transparent 65%),radial-gradient(1.5px 1.5px at 35% 83%,rgba(197,167,255,.7),transparent 65%);animation:mapSpark 4s ease-in-out infinite alternate}
 @keyframes mapSpark{from{opacity:.2}to{opacity:.52}}
+.mapbox.weather-despejado{background-image:radial-gradient(ellipse at 78% 8%,rgba(233,195,108,.1),transparent 35%),linear-gradient(145deg,#18201f,#111425 65%,#1c1a2e)}
+.mapbox.weather-lluvia{background-image:linear-gradient(145deg,#151e2c,#111425 70%,#1a2030)}
+.mapbox.weather-lluvia::after{background:repeating-linear-gradient(108deg,transparent 0 17px,rgba(159,204,240,.2) 18px,transparent 20px 31px),radial-gradient(2px 2px at 12% 28%,rgba(255,236,177,.42),transparent 65%);animation:mapRainDrift .8s linear infinite alternate}
+@keyframes mapRainDrift{from{background-position:0 0,0 0}to{background-position:20px 34px,0 0}}
+.mapbox.weather-nieve::after{background:radial-gradient(3px 3px at 14% 24%,rgba(255,255,255,.75),transparent 70%),radial-gradient(2px 2px at 55% 62%,rgba(210,231,255,.8),transparent 70%),radial-gradient(3px 3px at 82% 35%,rgba(255,255,255,.7),transparent 70%),radial-gradient(2px 2px at 34% 82%,rgba(220,235,255,.72),transparent 70%);background-size:100% 100%;animation:mapSnowDrift 5s ease-in-out infinite alternate}
+@keyframes mapSnowDrift{from{background-position:0 -10px}to{background-position:12px 28px}}
+.mapbox.weather-tormenta{background-image:linear-gradient(145deg,#11182a,#0d1120 70%,#171429)}
+.mapbox.weather-tormenta::after{background:linear-gradient(120deg,transparent 0 46%,rgba(176,209,255,.32) 47%,transparent 49% 100%),radial-gradient(2px 2px at 18% 22%,rgba(255,236,177,.38),transparent 65%);animation:mapLightning 4.7s steps(1,end) infinite}
+@keyframes mapLightning{0%,76%,80%,100%{opacity:.12}77%,79%{opacity:.78}}
+.mapbox.weather-luna_llena{background-image:radial-gradient(circle at 94% 7%,rgba(222,232,255,.28) 0 22px,rgba(135,160,222,.1) 23px 50px,transparent 90px),linear-gradient(145deg,#18202f,#101326 65%,#1a1930)}
+.mapbox.weather-luna_llena::after{background:radial-gradient(2px 2px at 12% 28%,rgba(255,255,255,.76),transparent 65%),radial-gradient(1.5px 1.5px at 61% 18%,rgba(200,220,255,.9),transparent 65%),radial-gradient(2px 2px at 82% 72%,rgba(220,228,255,.7),transparent 65%),radial-gradient(1.5px 1.5px at 35% 83%,rgba(197,202,255,.7),transparent 65%);animation:mapSpark 4s ease-in-out infinite alternate}
 .map{display:grid;grid-template-columns:repeat(6,calc(120px * var(--map-zoom,1)));grid-auto-rows:calc(108px * var(--map-zoom,1));gap:calc(8px * var(--map-zoom,1));padding:calc(12px * var(--map-zoom,1));width:max-content;min-width:calc(720px * var(--map-zoom,1));position:relative;isolation:isolate}
 .room{position:relative;border-radius:10px;border:1px solid rgba(212,177,101,.35);padding:8px;background:linear-gradient(145deg,color-mix(in srgb,var(--rc,#556) 52%,#10101a),color-mix(in srgb,var(--rc,#556) 30%,#14131d));display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden;box-shadow:inset 0 0 18px rgba(0,0,0,.22),0 3px 9px rgba(0,0,0,.18)}
 .room::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.38;background:repeating-linear-gradient(135deg,transparent 0 12px,rgba(255,255,255,.025) 12px 13px)}
@@ -222,6 +233,7 @@ select{width:auto}
 .room.filch{outline:2px solid var(--bad); background:repeating-linear-gradient(45deg, #2a1418, #2a1418 10px, #1c0d10 10px, #1c0d10 20px);}
 .room-furn{position:absolute;bottom:4px;right:6px;font-size:28px;opacity:.18;pointer-events:none;z-index:0;line-height:1}
 .room .rn{position:relative;z-index:3}
+.room.room-long-label .rn{font-size:8px;letter-spacing:.035em;padding:3px 4px;line-height:1.2;overflow-wrap:anywhere}
 .room .dots{position:relative;z-index:2}
 .room .rc{position:relative;z-index:3}
 .room-interior{position:absolute;inset:24px 8px 19px;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.88}
@@ -392,6 +404,17 @@ select{width:auto}
 /* matches / chat / admin */
 .match{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface-2);margin-bottom:12px}
 .score{font:900 22px var(--display);padding:2px 14px;border-radius:8px;background:var(--bg);color:var(--gold)}
+.quidditch-history-group{display:grid;gap:8px;margin:12px 0}
+.quidditch-history-group>h4{display:flex;align-items:center;gap:8px;color:var(--gold)}
+.quidditch-history-list{display:grid;gap:9px}
+.quidditch-history-entry{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px;background:color-mix(in srgb,var(--gold) 4%,var(--surface-2));min-width:0}
+.quidditch-history-result{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.quidditch-history-result>div{display:grid;gap:3px;min-width:0}
+.quidditch-history-result>div>strong{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.quidditch-history-result .score{font-size:16px;padding:1px 8px}
+.quidditch-history-chronicle{padding:8px 10px;border-radius:8px;background:rgba(8,10,20,.42);font-size:12px}
+.quidditch-history-chronicle strong{display:block;color:var(--gold);margin-bottom:3px}
+.quidditch-history-actions{display:flex;justify-content:flex-end}
 .prow{display:flex;justify-content:space-between;font-size:12px;padding:4px 8px;border-radius:6px;background:var(--surface);margin-bottom:3px;border-left:3px solid transparent}
 .prow.ready{border-left-color:var(--good)}.prow.me{border-left-color:var(--gold)}
 .chat{height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);display:grid;gap:6px;align-content:start}
@@ -774,7 +797,9 @@ footer{padding:36px 0 0;text-align:center;color:var(--muted);font-size:13px;disp
 .profile-3d-host{width:100%;height:285px;touch-action:none;cursor:grab}
 .profile-3d-host:active{cursor:grabbing}
 .profile-3d-host canvas{display:block;width:100%;height:100%;touch-action:none}
-.parchment-viewer-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:8px 0}
+.parchment-viewer-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0}
+.profile-pose-picker{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #a78b53;border-radius:9px;background:#f0e3c2;color:#362b1d;font-size:10px;font-weight:800;letter-spacing:.05em}
+.profile-pose-picker select{width:auto;min-width:112px;padding:5px 7px;border:1px solid #b69b66;border-radius:6px;background:#fff8e8;color:#2d251b;font-size:12px}
 .parchment-wand-2d{width:210px;height:170px;display:grid;place-items:center}
 .parchment-wand-stick{width:11px;height:145px;border-radius:100% 100% 35% 35%;transform:rotate(35deg);background:linear-gradient(90deg,#4b2612,#b47a3a 45%,#5b3015);box-shadow:0 0 12px #ffe18d;position:relative}
 .parchment-wand-stick:after{content:'';position:absolute;top:-8px;left:1px;width:9px;height:9px;border-radius:50%;background:#fff4b0;box-shadow:0 0 10px 5px #ffe68a}
@@ -872,7 +897,7 @@ footer{padding:36px 0 0;text-align:center;color:var(--muted);font-size:13px;disp
       <div class="nowbar"><div><h3 id="nowTitle">—</h3><p class="muted" id="nowSub"></p><p id="skipWarn" style="color:var(--bad);font-weight:700;font-size:13px;margin:4px 0 0;display:none">⚠️ Saltándote la clase</p></div><span class="pill" id="nowCount"></span></div>
       <div class="youbar" id="youBar"></div>
       <div class="region-bar" id="regionBar" hidden></div>
-      <div class="maptools"><input id="mapSearch" type="search" placeholder="Busca tu nick y mira dónde estás…" autocomplete="off" aria-label="Buscar alumno en el mapa"><span id="onlineSlot"></span><span id="gossipSlot"></span><button class="btn sm gold" type="button" data-do="openMacroMap" title="Abrir el Mapa del Mundo del universo mágico">🗺️ Mapa del Mundo</button></div>
+      <div class="maptools"><input id="mapSearch" type="search" placeholder="Busca tu nick y mira dónde estás…" autocomplete="off" aria-label="Buscar alumno en el mapa"><span id="onlineSlot"></span><span id="roomActionSlot"></span><span id="gossipSlot"></span><button class="btn sm gold" type="button" data-do="openMacroMap" title="Abrir el Mapa del Mundo del universo mágico">🗺️ Mapa del Mundo</button></div>
       <div class="map-stage" id="mapStage">
         <div class="map-controls" role="group" aria-label="Controles del mapa">
           <button class="btn sm" type="button" data-do="mapZoomOut" aria-label="Alejar mapa" title="Alejar">−</button><span class="map-zoom-label" id="mapZoomLabel">100%</span><button class="btn sm" type="button" data-do="mapZoomIn" aria-label="Acercar mapa" title="Acercar">＋</button>
@@ -3915,6 +3940,7 @@ function hideCanonEventBanner(){
 let mgClean=null;
 let profile3DGeneration=0;
 const profile3DCleanups=new Set();
+let profile3DPose='neutral';
 function cleanupProfile3D(){
   profile3DGeneration++;
   [...profile3DCleanups].forEach(cleanup=>{try{cleanup();}catch(_){}});
@@ -4176,11 +4202,41 @@ function roomInteriorHTML(roomId){
   if(['honeydukes','zonko','tresescobas','gringotts','ollivanders','florean'].includes(roomId))return `<div class="room-interior" aria-hidden="true"><div class="interior-shelves"><i class="interior-shelf"></i><i class="interior-shelf"></i></div></div>`;
   return '';
 }
+const ROOM_SOCIAL_ACTIONS={
+  biblioteca:{label:'📚 Comentar una lectura',attribute:'sabiduria',text:u=>effectiveAttrLevel(u,'sabiduria')>=3?`${u.username}: Encontré una nota al margen que conecta las runas con las estrellas.`:`${u.username}: Este capítulo merece una segunda lectura; quizá descubra una pista nueva.`},
+  invernaderos:{label:'🌱 Conversar entre brotes',attribute:'empatia',text:u=>effectiveAttrLevel(u,'empatia')>=3?`${u.username}: Hablé con suavidad y hasta la mandrágora dejó de agitar sus hojas.`:`${u.username}: La profesora Sprout dice que cada planta necesita paciencia y cuidado.`},
+  astronomia:{label:'✨ Compartir una observación',attribute:'sabiduria',text:u=>effectiveAttrLevel(u,'sabiduria')>=3?`${u.username}: Esa estrella forma parte de una constelación antigua; anoté su posición.`:`${u.username}: El cielo está despejado entre las nubes; comparto la vista desde la torre.`}
+};
+function renderRoomQuickAction(){
+  const slot=$('roomActionSlot');if(!slot)return;
+  const u=me();if(!u||!u.house){slot.innerHTML='';return;}
+  const loc=userLoc(u),action=ROOM_SOCIAL_ACTIONS[loc];if(!action){slot.innerHTML='';return;}
+  if(!canRoam()){
+    slot.innerHTML=`<button class="btn sm" type="button" disabled title="Las conversaciones contextuales solo están disponibles en tiempo libre, no durante clases o el toque de queda.">🔒 ${action.label} · solo tiempo libre</button>`;return;
+  }
+  db.cooldowns=db.cooldowns||{};
+  const cooldownKey=`roomTalk:${loc}`,last=Number((db.cooldowns[u.id]||{})[cooldownKey])||0,remaining=Math.max(0,25000-(Date.now()-last));
+  slot.innerHTML=`<button class="btn sm" type="button" data-do="roomQuickAction" ${remaining?'disabled':''} title="Diálogo de ambiente; la respuesta varía según ${action.attribute==='sabiduria'?'Sabiduría':'Empatía'}.">${remaining?`⏳ ${action.label} · ${Math.ceil(remaining/1000)} s`:action.label}</button>`;
+}
+function performRoomQuickAction(){
+  const u=me();must(u&&u.house,'Inicia sesión con un personaje para conversar');
+  const loc=userLoc(u),action=ROOM_SOCIAL_ACTIONS[loc];must(action,'No hay una interacción especial en esta sala');
+  must(canRoam(),'Las interacciones contextuales solo están disponibles en tiempo libre');
+  db.cooldowns=db.cooldowns||{};
+  const cooldownKey=`roomTalk:${loc}`,last=Number((db.cooldowns[u.id]||{})[cooldownKey])||0,remaining=Math.max(0,25000-(Date.now()-last));
+  must(remaining===0,`Espera ${Math.ceil(remaining/1000)} s para volver a conversar aquí`);
+  (db.cooldowns[u.id]=db.cooldowns[u.id]||{})[cooldownKey]=Date.now();
+  API.say(action.text(u));
+  toast(`💬 Compartiste un momento en ${roomName(loc)}.`);
+}
 
 function renderMap(regionFilter){
+
   if(regionFilter!==undefined) macroRegion=regionFilter||null;
   const slot=curSlot(),u=me(),myLoc=userLoc(u),roam=!!(u&&u.house);
   const term=mapTerm.trim().toLowerCase();
+  const mapbox=$('mapbox'),weatherKey=String(db.weather||'despejado');
+  if(mapbox){mapbox.className=`mapbox weather-${weatherKey}`;mapbox.title=`Ambiente del castillo: ${{despejado:'Despejado',lluvia:'Lluvia',nieve:'Nieve',tormenta:'Tormenta',luna_llena:'Luna llena'}[weatherKey]||weatherKey}`;}
   const byRoom={};
   db.users.filter(x=>x.house&&isEnrolled(x)).forEach(x=>{const r=userLoc(x);(byRoom[r]=byRoom[r]||[]).push(x)});
   
@@ -4209,9 +4265,10 @@ function renderMap(regionFilter){
     const filchHtml = hasFilch ? `<span class="pawn" title="Argus Filch">${avatar({skin:1,hair:3,style:'corto',eyes:0},'',22)}</span>` : '';
     const foot=hereUsers.length||hasFilch?`${hereUsers.length?hereUsers.length+' alumnos':''}${hasFilch?' ⚠️ Filch':''}`:(isHouse?pts+' pts':'');
     const texClass = tex ? 'tex-'+tex : '';
+    const labelClass=name.length>=15?'room-long-label':'';
     const furn = emoji ? `<span class="room-furn">${emoji}</span>` : '';
     const roomFoot = isShop ? `<div class="rc" title="Entra para abrir la tienda">🛍️ Tienda</div>` : `<div class="rc">${foot}</div>`;
-    return `<div class="room room-${id} ${texClass} ${isHouse?'house h-'+id:''} ${isMyRoom?'here active':''} ${roam?'go':''} ${hasFilch?'filch':''}" ${roam?`role="button" tabindex="0" data-do="goto" data-id="${id}" aria-label="Ir a ${esc(name)}"`:''} style="grid-column:${c}/span ${w};grid-row:${r}/span ${h};${col?'--rc:'+col:''}">
+    return `<div class="room room-${id} ${labelClass} ${texClass} ${isHouse?'house h-'+id:''} ${isMyRoom?'here active':''} ${roam?'go':''} ${hasFilch?'filch':''}" ${roam?`role="button" tabindex="0" data-do="goto" data-id="${id}" aria-label="Ir a ${esc(name)}"`:''} style="grid-column:${c}/span ${w};grid-row:${r}/span ${h};${col?'--rc:'+col:''}">
       ${furn}${roomInteriorHTML(id)}<div class="rn">${name}</div><div class="dots">${pawns}${filchHtml}</div>
       ${roomFoot}${explorationMarksFor(id,u)}</div>`}).join('');
   $('nowTitle').textContent=slot?slotLabel(slot):'Recreo libre';
@@ -4221,6 +4278,7 @@ function renderMap(regionFilter){
   const inClass = !db.free && slot && slot.type==='class';
   const skipping = !!(u && u.house && inClass && u.loc && slot.room && u.loc !== slot.room);
   const sw=$('skipWarn'); if(sw) sw.style.display = skipping ? 'block' : 'none';
+  renderRoomQuickAction();
   const gs=$('gossipSlot');
   if(gs){
     if(canListenGossip(u)){
@@ -4555,7 +4613,7 @@ function renderMatches(){
   const u=me();
   let h='';
   if(session.isAdmin)h+=`<div class="box" style="margin-bottom:12px"><div class="row"><select id="maHouse" aria-label="Casa A">${HOUSES.map(x=>`<option value="${x.id}">${x.name}</option>`).join('')}</select><span class="muted">vs</span><select id="mbHouse" aria-label="Casa B">${HOUSES.map((x,i)=>`<option value="${x.id}" ${i===1?'selected':''}>${x.name}</option>`).join('')}</select><select id="mType" aria-label="Tipo de partido"><option value="amistoso">Amistoso</option><option value="eliminatoria">Eliminatoria</option><option value="final">Gran Final</option></select><button class="btn sm gold" data-do="newMatch" type="button">Crear partido</button></div></div>`;
-  const rel=db.matches.filter(m=>session.isAdmin|| (m.status!=='finished'&&(!u||m.a===u.house||m.b===u.house||m.type==='final'||m.type==='eliminatoria')));
+  const rel=db.matches.filter(m=>m.status!=='finished'&&(session.isAdmin||!u||m.a===u.house||m.b===u.house||m.type==='final'||m.type==='eliminatoria'));
   h+=rel.length?rel.map(m=>{
     const my=u?m.players.find(p=>p.uid===u.id):null,A=HOUSE(m.a),B=HOUSE(m.b);
     const typeBadge=m.type==='final'?'<span class="pill gold">🏆 GRAN FINAL</span>':m.type==='eliminatoria'?'<span class="pill warn">⚔️ Eliminatoria</span>':'<span class="pill">🤝 Amistoso</span>';
@@ -5187,7 +5245,7 @@ function createProfileScene(THREE,container){
   const blue=new THREE.PointLight(0x5a8cff,2,8);blue.position.set(-2,1,2);scene.add(blue);
   return {renderer,scene,camera};
 }
-function activateProfile3D(THREE,container,renderer,root,scene,camera){
+function activateProfile3D(THREE,container,renderer,root,scene,camera,animateMagic){
   let frame=0,dragging=false,lastX=0,lastY=0,disposed=false;
   const canvas=renderer.domElement;
   const onDown=e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId);};
@@ -5197,7 +5255,7 @@ function activateProfile3D(THREE,container,renderer,root,scene,camera){
   const resize=()=>{if(disposed||!container.isConnected)return;const w=Math.max(1,container.clientWidth),h=Math.max(1,container.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();const box=new THREE.Box3().setFromObject(root);if(!box.isEmpty()){const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const distance=Math.max(size.y/(2*tan),size.x/(2*tan*camera.aspect))+size.z/2;camera.position.set(center.x,center.y,center.z+distance*1.22);camera.lookAt(center);}renderer.setSize(w,h,false);};
   let observer=null;if(window.ResizeObserver){observer=new ResizeObserver(resize);observer.observe(container);}else window.addEventListener('resize',resize);
   resize();
-  const animate=()=>{if(disposed)return;frame=requestAnimationFrame(animate);if(!dragging)root.rotation.y+=.003;renderer.render(scene,camera);};animate();
+  const animate=()=>{if(disposed)return;frame=requestAnimationFrame(animate);if(!dragging)root.rotation.y+=.003;if(typeof animateMagic==='function')animateMagic(performance.now()*.001);renderer.render(scene,camera);};animate();
   const cleanup=()=>{if(disposed)return;disposed=true;cancelAnimationFrame(frame);if(observer)observer.disconnect();else window.removeEventListener('resize',resize);canvas.removeEventListener('pointerdown',onDown);canvas.removeEventListener('pointermove',onMove);canvas.removeEventListener('pointerup',onUp);canvas.removeEventListener('pointercancel',onUp);canvas.removeEventListener('pointerleave',onUp);renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();if(canvas.parentNode)canvas.remove();};
   profile3DCleanups.add(cleanup);return cleanup;
 }
@@ -5211,7 +5269,7 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     const equipped=Array.isArray(user.equippedCosmetics)?user.equippedCosmetics:[];
     const gala=equipped.includes('tunica_gala'),weasleyScarf=equipped.includes('bufanda_weasley');
     const robeColor=gala?'#342e49':houseRobe,scarfColor=weasleyScarf?'#b33336':houseRobe,scarfAccent=weasleyScarf?'#e9c669':houseAccent;
-    const look=user.look||{},skin=SKIN[Math.abs(Number(look.skin)||0)%SKIN.length]||'#e8b98f';
+    const pose=profile3DPose,look=user.look||{},skin=SKIN[Math.abs(Number(look.skin)||0)%SKIN.length]||'#e8b98f';
     const hairColor=HAIR_COLORS[Math.abs(Number(look.hairColor)||0)%HAIR_COLORS.length]||'#2b201b';
     const eyeColor=EYE_COLORS[Math.abs(Number(look.eyeColor)||0)%EYE_COLORS.length]||'#3a2a1d';
     const hairStyle=Math.max(0,Math.min(HAIR_STYLES.length-1,Number(look.hair)||0));
@@ -5234,28 +5292,31 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     // Insignia de casa en forma de escudo esmaltado.
     const shieldShape=new THREE.Shape();shieldShape.moveTo(-.09,.09);shieldShape.lineTo(.09,.09);shieldShape.lineTo(.075,-.04);shieldShape.lineTo(0,-.13);shieldShape.lineTo(-.075,-.04);shieldShape.closePath();
     const shieldMaterial=mat(houseAccent,.4,.25,{side:THREE.DoubleSide});
-    add(root,new THREE.ShapeGeometry(shieldShape),shieldMaterial,[.22,.08,.337]);
+    add(root,new THREE.ShapeGeometry(shieldShape),shieldMaterial,[.27,.08,.337]);
     const crestCanvas=document.createElement('canvas');crestCanvas.width=128;crestCanvas.height=128;const crestCtx=crestCanvas.getContext('2d');
     if(crestCtx){crestCtx.textAlign='center';crestCtx.textBaseline='middle';crestCtx.font='92px system-ui';crestCtx.fillText(houseIcons[user.house]||'✦',64,66);}
     const crestTexture=new THREE.CanvasTexture(crestCanvas);if(THREE.SRGBColorSpace)crestTexture.colorSpace=THREE.SRGBColorSpace;
-    const crestSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:crestTexture,transparent:true,depthWrite:false}));crestSprite.position.set(.22,.045,.354);crestSprite.scale.set(.15,.15,1);root.add(crestSprite);
+    const crestSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:crestTexture,transparent:true,depthWrite:false}));crestSprite.position.set(.27,.045,.354);crestSprite.scale.set(.15,.15,1);root.add(crestSprite);
 
     // Bufanda volumétrica, con anillo y franjas visibles al girar.
     const scarfMat=mat(scarfColor,.68),scarfTrim=mat(scarfAccent,.55,.08);
-    const scarfRing=add(root,new THREE.TorusGeometry(.235,.065,12,32),scarfMat,[0,.49,.015],[Math.PI/2,0,0]);
-    add(root,new THREE.BoxGeometry(.11,.49,.075),scarfMat,[-.12,.18,.30],[0,0,-.05]);
-    add(root,new THREE.BoxGeometry(.11,.41,.075),scarfMat,[.12,.22,.30],[0,0,.08]);
+    add(root,new THREE.TorusGeometry(.245,.082,14,36),scarfMat,[0,.49,.055],[Math.PI/2,0,0]);
+    add(root,new THREE.TorusGeometry(.235,.018,8,32),scarfTrim,[0,.49,.073],[Math.PI/2,0,0]);
+    add(root,new THREE.BoxGeometry(.13,.52,.115),scarfMat,[-.13,.18,.385],[0,0,-.05]);
+    add(root,new THREE.BoxGeometry(.13,.45,.115),scarfMat,[.13,.21,.385],[0,0,.08]);
     for(let i=0;i<3;i++){
-      add(root,new THREE.BoxGeometry(.113,.035,.078),scarfTrim,[-.12,.35-i*.13,.304]);
-      add(root,new THREE.BoxGeometry(.113,.035,.078),scarfTrim,[.12,.36-i*.13,.304]);
+      add(root,new THREE.BoxGeometry(.134,.04,.12),scarfTrim,[-.13,.35-i*.13,.405]);
+      add(root,new THREE.BoxGeometry(.134,.04,.12),scarfTrim,[.13,.36-i*.13,.405]);
     }
+    add(root,new THREE.BoxGeometry(.13,.06,.12),scarfTrim,[-.13,-.085,.385]);
+    add(root,new THREE.BoxGeometry(.13,.06,.12),scarfTrim,[.13,-.035,.385]);
 
     // Cabeza cartoon: volumen, orejas, ojos brillantes, cejas, nariz y sonrisa orientados a +Z.
-    const head=new THREE.Group();head.position.set(0,.91,0);head.rotation.z=.015;root.add(head);
+    const head=new THREE.Group();head.position.set(0,.91,0);head.rotation.z=pose==='guardia' ? 0.035 : pose==='celebrando' ? 0.07 : 0.015;root.add(head);
     orb(head,skin,[0,0,0],[.39,.44,.34]);
     orb(head,skin,[-.375,-.02,0],[.085,.13,.12]);orb(head,skin,[.375,-.02,0],[.085,.13,.12]);
     const eyeWhite=mat('#fff9ec',.32),irisMat=mat(eyeColor,.28,.06),pupilMat=mat('#191522',.2),glintMat=new THREE.MeshBasicMaterial({color:0xffffff});
-    const eyesClosed=Number(look.eyes)===3,eyeWidth=Number(look.eyes)===1?.078:.073;
+    const eyesClosed=Number(look.eyes)===3||pose==='celebrando',eyeWidth=Number(look.eyes)===1 ? .078 : .073,browTilt=pose==='guardia' ? .22 : .12;
     for(const x of [-.15,.15]){
       if(eyesClosed){
         const lid=add(head,new THREE.TorusGeometry(.062,.012,7,20,Math.PI),mat('#49332d'),[x,.015,.321],[0,0,Math.PI]);
@@ -5265,10 +5326,11 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
         orb(head,'#191522',[x,.029,.367],[.022,.04,.012],pupilMat);
         orb(head,'#ffffff',[x-.012,.055,.378],[.012,.015,.008],glintMat);
       }
-      const brow= capsule(head,hairColor,.022,.105,[x,.155,.31],[0,0,x<0?-.12:.12]);
+      const brow= capsule(head,hairColor,.022,.105,[x,.155,.31],[0,0,x<0?-browTilt:browTilt]);
     }
     orb(head,skin,[0,-.09,.365],[.061,.084,.063]);
-    const smileCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.105,-.205,.318),new THREE.Vector3(0,-.245,.345),new THREE.Vector3(.105,-.205,.318)]);
+    const smileLift=pose==='celebrando' ? .045 : 0;
+    const smileCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.105,-.205+smileLift,.318),new THREE.Vector3(0,-.245+smileLift,.345),new THREE.Vector3(.105,-.205+smileLift,.318)]);
     add(head,new THREE.TubeGeometry(smileCurve,16,.012,8,false),mat('#8e4545',.56));
     if(look.features===1||Number(look.features)===1){
       const freckle=mat('#9c6048',.9);
@@ -5319,24 +5381,25 @@ async function renderCharacter3D(container,user,generation=profile3DGeneration){
     }
 
     // Brazos con hombros, codos, antebrazos y manos. El derecho sujeta una varita luminosa.
-    const armLeft=new THREE.Group();armLeft.position.set(-.36,.28,.015);armLeft.rotation.z=-.43;root.add(armLeft);
+    const armLeft=new THREE.Group();armLeft.position.set(-.36,.28,.015);armLeft.rotation.z=pose==='guardia'?-2.35:pose==='celebrando'?-2.65:-.43;root.add(armLeft);
     capsule(armLeft,robeColor,.105,.26,[0,-.17,0]);orb(armLeft,houseAccent,[0,-.36,.005],[.10,.10,.105]);capsule(armLeft,robeColor,.085,.26,[0,-.53,0]);orb(armLeft,skin,[0,-.73,.045],[.11,.12,.11]);
-    const armRight=new THREE.Group();armRight.position.set(.36,.28,.02);armRight.rotation.z=.55;root.add(armRight);
+    const armRight=new THREE.Group();armRight.position.set(.36,.28,.02);armRight.rotation.z=pose==='guardia'?2.0:pose==='celebrando'?2.55:.55;root.add(armRight);
     capsule(armRight,robeColor,.105,.27,[0,-.17,0]);orb(armRight,houseAccent,[0,-.36,.005],[.10,.10,.105]);capsule(armRight,robeColor,.085,.26,[0,-.53,0]);
     const holdingHand=new THREE.Group();holdingHand.position.set(0,-.72,.065);armRight.add(holdingHand);
     orb(holdingHand,skin,[0,0,0],[.12,.12,.105]);
-    const heldWand=new THREE.Group();heldWand.position.set(.015,-.03,.035);heldWand.rotation.z=-.72;holdingHand.add(heldWand);
+    const heldWand=new THREE.Group();heldWand.position.set(.015,-.03,.035);heldWand.rotation.z=pose==='guardia'?-1.05:pose==='celebrando'?-1.0:-.72;holdingHand.add(heldWand);
     const heldWood=mat(profileWoodColor(user.wand&&user.wand.wood),.4,.12);
     add(heldWand,new THREE.CylinderGeometry(.018,.033,.72,12),heldWood,[0,.34,0]);
     const heldTip=new THREE.Mesh(new THREE.SphereGeometry(.055,14,10),new THREE.MeshBasicMaterial({color:0xffed9a}));heldTip.position.set(0,.72,0);heldWand.add(heldTip);
     const heldGlow=new THREE.PointLight(0xffd978,1.8,1.8);heldGlow.position.set(0,.72,.03);heldWand.add(heldGlow);
+    const animateMagic=time=>{const pulse=(Math.sin(time*3.1)+1)/2;heldGlow.intensity=1.2+pulse*1.7;heldTip.scale.setScalar(.86+pulse*.32);heldWand.rotation.y=Math.sin(time*1.15)*.045;};
 
     if(equipped.includes('broche_draco')||gala){
       const brooch=add(root,new THREE.OctahedronGeometry(.075,1),mat(equipped.includes('broche_draco')?0x65e0c2:0xf1d184,.22,.7),[-.22,.12,.37]);
       const glint=new THREE.PointLight(equipped.includes('broche_draco')?0x65e0c2:0xffda75,.45,.7);glint.position.copy(brooch.position);root.add(glint);
     }
     const generationAtStart=generation;if(generationAtStart!==profile3DGeneration){renderer.dispose();return false;}
-    activateProfile3D(THREE,container,renderer,root,scene,camera);return true;
+    activateProfile3D(THREE,container,renderer,root,scene,camera,animateMagic);return true;
   }catch(err){console.warn('Visor 3D de personaje en modo 2D:',err.message);return false;}
 }
 async function renderWand3D(container,wand,generation=profile3DGeneration){
@@ -5353,10 +5416,12 @@ async function renderWand3D(container,wand,generation=profile3DGeneration){
     const positions=[];for(let i=0;i<96;i++){const a=Math.random()*Math.PI*2,r=.08+Math.random()*.45;positions.push(Math.cos(a)*r,1.52+(Math.random()-.5)*.38,Math.sin(a)*r);}
     const particleGeometry=new THREE.BufferGeometry();particleGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
     const particles=new THREE.Points(particleGeometry,new THREE.PointsMaterial({color:particleColor,size:.045,transparent:true,opacity:.86,depthWrite:false}));root.add(particles);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),new THREE.MeshBasicMaterial({color:particleColor}));tip.position.set(0,1.5,0);root.add(tip);
     const tipLight=new THREE.PointLight(particleColor,2.6,3);tipLight.position.set(0,1.55,0);root.add(tipLight);
     root.rotation.z=-.16;root.scale.y=wandScale;camera.position.set(0,0,6.4);camera.lookAt(0,0,0);
+    const animateMagic=time=>{const pulse=(Math.sin(time*2.6)+1)/2;tipLight.intensity=1.7+pulse*1.8;tip.scale.setScalar(.82+pulse*.38);particles.position.y=Math.sin(time*1.1)*.035;particles.rotation.y=time*.12;particles.material.opacity=.52+pulse*.4;};
     if(generation!==profile3DGeneration){renderer.dispose();return false;}
-    activateProfile3D(THREE,container,renderer,root,scene,camera);return true;
+    activateProfile3D(THREE,container,renderer,root,scene,camera,animateMagic);return true;
   }catch(err){console.warn('Visor 3D de varita en modo 2D:',err.message);return false;}
 }
 function toggleProfile3D(view,userId){
@@ -5370,6 +5435,19 @@ function toggleProfile3D(view,userId){
   const draw=view==='wand'?renderWand3D(host,user.wand,generation):renderCharacter3D(host,user,generation);
   draw.then(ok=>{if(ok)return;if(generation!==profile3DGeneration)return;cleanupProfile3D();button.dataset.profileMode='2d';button.textContent=button.dataset.modeLabel||'🧊 VER EN 3D';host.hidden=true;host.replaceChildren();flat.hidden=false;toast('Visor 3D no disponible; se mantiene el avatar 2D.');});
 }
+function setProfile3DPose(value){
+  profile3DPose=['neutral','guardia','celebrando'].includes(value)?value:'neutral';
+  const select=$('profilePoseSelect');if(select)select.value=profile3DPose;
+  const button=$('profileCharacter3DButton');if(!button||button.dataset.profileMode!=='3d')return;
+  const user=db.users.find(item=>Number(item.id)===Number(button.dataset.id)),host=$('profileCharacter3D');if(!user||!host)return;
+  cleanupProfile3D();host.replaceChildren();host.textContent='Preparando pose…';
+  const generation=profile3DGeneration;
+  renderCharacter3D(host,user,generation).then(ok=>{
+    if(ok||generation!==profile3DGeneration)return;
+    cleanupProfile3D();button.dataset.profileMode='2d';button.textContent=button.dataset.modeLabel||'🧊 VER EN 3D';host.hidden=true;host.replaceChildren();$('profileCharacter2D').hidden=false;toast('No se pudo cambiar la pose; se muestra el avatar 2D.');
+  });
+}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='profilePoseSelect')setProfile3DPose(e.target.value);});
 function openProfileDiploma(user){
   const house=HOUSE(user.house),course=userYear(user),year=Number(db.schoolYear)||1;
   openModal(`<h3 class="parchment-section-title" style="text-align:center">🎓 Diploma oficial de Hogwarts</h3><canvas id="hogwartsDiplomaCanvas" class="parchment-diploma" width="1000" height="700" aria-label="Diploma de Hogwarts de ${esc(user.username)}"></canvas><div class="parchment-diploma-actions"><button class="btn gold" data-do="downloadProfileDiploma" type="button">⬇️ Descargar PNG</button><button class="btn" data-do="closeModal" type="button">Cerrar</button></div>`,true,'parchment-modal');
@@ -5423,7 +5501,7 @@ function openParchmentProfile(user,isOwn=false,extraActions=''){
   const html=`<div class="parchment-sheet" data-profile-id="${user.id}" style="--sheet-accent:${houseColor}">
     <header class="parchment-header"><div class="parchment-identity"><span class="parchment-avatar">${av(user,84)}</span><div><div class="parchment-idline">MATRÍCULA N.º ${esc(String(user.id))}</div><h2 class="parchment-name">${esc(user.username)}</h2><div class="parchment-house">${house?esc(house.name):'Sin casa'} · ${profileYear>=8?'Graduado':profileYear===0?`Ingreso en Año ${1-(Number(user.yearOffset)||0)}`:`${profileYear}.º curso`}</div><div class="parchment-subline"><span class="parchment-view-count" id="profileViewsCount">👁️ Ficha vista ${Number(user.profileViews)||0} veces</span><button class="btn gold" type="button" data-do="profileDiploma" data-id="${user.id}">🎓 DIPLOMA</button></div></div></div><div class="parchment-header-stats"><div class="parchment-stat"><span>Puntos</span><b>${Number(user.points)||0}</b></div><div class="parchment-stat"><span>Logros / Hechizos</span><b>${(user.spells||[]).length+titles.length}</b></div></div></header>
     <nav class="parchment-tabs" aria-label="Pestañas del expediente"><button class="parchment-tab active" data-do="profileTab" data-tab="personaje" type="button">PERSONAJE</button><button class="parchment-tab" data-do="profileTab" data-tab="magia" type="button">MAGIA</button><button class="parchment-tab" data-do="profileTab" data-tab="eventos" type="button">EVENTOS</button><button class="parchment-tab" data-do="profileTab" data-tab="expediente" type="button">EXPEDIENTE</button></nav>
-    <section class="parchment-tab-panel active" data-profile-panel="personaje"><h3 class="parchment-section-title">🧙 PERSONAJE</h3><div class="parchment-dark-viewer"><div id="profileCharacter2D" class="profile-view-2d">${profileFlatAvatar(user)}</div><div id="profileCharacter3D" class="profile-3d-host" hidden></div></div><div class="parchment-viewer-actions"><button class="btn" id="profileCharacter3DButton" data-do="toggleProfile3D" data-id="${user.id}" data-view="character" data-profile-mode="2d" data-mode-label="🧊 VER EN 3D" data-host="profileCharacter3D" data-flat="profileCharacter2D" type="button">🧊 VER EN 3D</button>${isOwn?'<button class="btn gold" data-do="editChar" type="button">🎨 CAMBIAR AVATAR</button>':''}</div></section>
+    <section class="parchment-tab-panel active" data-profile-panel="personaje"><h3 class="parchment-section-title">🧙 PERSONAJE</h3><div class="parchment-dark-viewer"><div id="profileCharacter2D" class="profile-view-2d">${profileFlatAvatar(user)}</div><div id="profileCharacter3D" class="profile-3d-host" hidden></div></div><div class="parchment-viewer-actions"><button class="btn" id="profileCharacter3DButton" data-do="toggleProfile3D" data-id="${user.id}" data-view="character" data-profile-mode="2d" data-mode-label="🧊 VER EN 3D" data-host="profileCharacter3D" data-flat="profileCharacter2D" type="button">🧊 VER EN 3D</button><label class="profile-pose-picker"><span>POSE 3D</span><select id="profilePoseSelect" aria-label="Pose del personaje en el visor 3D"><option value="neutral" ${profile3DPose==='neutral'?'selected':''}>Neutral</option><option value="guardia" ${profile3DPose==='guardia'?'selected':''}>En guardia</option><option value="celebrando" ${profile3DPose==='celebrando'?'selected':''}>Celebrando</option></select></label>${isOwn?'<button class="btn gold" data-do="editChar" type="button">🎨 CAMBIAR AVATAR</button>':''}</div></section>
     <section class="parchment-tab-panel" data-profile-panel="magia"><h3 class="parchment-section-title">🪄 MAGIA Y VARITA</h3><h4 style="text-align:center;color:#372718">${esc(wandTitle.toLocaleUpperCase('es-CL'))}</h4><div class="parchment-dark-viewer"><div id="profileWand2D" class="profile-view-2d"><div class="parchment-wand-2d"><div class="parchment-wand-stick" style="${user.wand?`background:linear-gradient(90deg,${profileWoodColor(user.wand.wood)},#c18a4d,${profileWoodColor(user.wand.wood)})`:''}"></div></div></div><div id="profileWand3D" class="profile-3d-host" hidden></div></div><div class="parchment-viewer-actions">${user.wand?`<button class="btn" id="profileWand3DButton" data-do="toggleProfile3D" data-id="${user.id}" data-view="wand" data-profile-mode="2d" data-mode-label="🪄 GIRARLA EN 3D" data-host="profileWand3D" data-flat="profileWand2D" type="button">🪄 GIRARLA EN 3D</button>`:''}${isOwn&&user.wand&&(Number(user.wandRedos)||0)<1?'<button class="btn" data-do="retryWandCeremony" type="button">🔁 Repetir ceremonia</button>':''}${isOwn&&!user.wand?'<button class="btn gold" data-do="openWandCeremony" type="button">Conseguir varita</button>':''}</div><h4 class="parchment-section-title">HECHIZOS APRENDIDOS</h4><div class="parchment-chips">${spells}</div><div class="grid g2">${user.patronus?`<div class="box"><strong>✨ Patronus</strong><p>${esc((patronusForm(user.patronus)||{}).name||user.patronus)}</p></div>`:''}${user.animagus?`<div class="box"><strong>🐾 Forma Animaga</strong><p>${esc(((ANIMAGUS_FORMS.find(f=>f.id===user.animagus)||{}).name)||user.animagus)}</p></div>`:''}</div></section>
     <section class="parchment-tab-panel" data-profile-panel="eventos"><h3 class="parchment-section-title">🏅 EVENTOS E HITOS</h3><div class="box" style="display:flex;justify-content:space-between;align-items:center"><strong>Total de hitos registrados</strong><span style="border-radius:999px;background:#171728;color:#fff;padding:7px 13px;font-weight:800">${eventsCount}</span></div><div class="grid g2" style="margin-top:8px"><div class="box"><strong>🌿 Pruebas de Merlín</strong><p>${(user.merlinTrials||[]).length} completadas</p></div><div class="box"><strong>🌙 Lunas Demiguise</strong><p>${(user.demiguiseCollected||[]).length} encontradas</p></div><div class="box"><strong>🏆 Victorias de Quidditch</strong><p>${quidditchWins}</p></div><div class="box"><strong>💃 Bailes</strong><p>${Number(user.ballDances)||0}</p></div><div class="box"><strong>👻 Incursiones repelidas</strong><p>${Number(user.raidsRepelled)||0}</p></div><div class="box"><strong>✨ Hechizos aprendidos</strong><p>${(user.spells||[]).length}</p></div></div><div class="box" style="margin-top:8px"><strong>🎖️ Títulos equipables</strong><div class="parchment-chips">${titles.map(t=>`<span class="parchment-chip">${t.icon} ${esc(t.name)}</span>`).join('')||'<span class="muted">Sin títulos aún</span>'}</div></div></section>
     <section class="parchment-tab-panel" data-profile-panel="expediente"><h3 class="parchment-section-title">📜 EXPEDIENTE</h3><div class="grid g2"><div class="box"><strong>🦁 Valentía</strong><p>${Number(user.attrValentia)||0}</p></div><div class="box"><strong>🕊️ Empatía</strong><p>${Number(user.attrEmpatia)||0}</p></div><div class="box"><strong>🦅 Sabiduría</strong><p>${Number(user.attrSabiduria)||0}</p></div></div><div class="box" style="margin-top:8px"><strong>🏅 Clubes extracurriculares</strong><div class="grid g2" style="margin-top:6px">${clubsHTML}</div></div><div class="box" style="margin-top:8px"><strong>👗 Guardarropa equipable</strong><div class="parchment-chips">${cosmeticsHTML}</div><div class="parchment-chips">${titlesHTML}</div></div><div class="box" style="margin-top:8px"><strong>🦅 Bestiario</strong><div class="parchment-chips">${bestiaryHTML}</div></div><div style="margin-top:8px">${encountersHTML(user)}</div><div class="grid g2" style="margin-top:8px">${profileYearSections}</div>${profileActions}</section>
@@ -6209,16 +6287,22 @@ function startPetPlayMinigame() {
   loop();
 }
 
-function renderQuidditchHistory() {
-  const box = $('quidditchHistory');
-  if (!box) return;
-  const finished = db.matches.filter(m => m.status === 'finished').sort((a, b) => (b.id > a.id ? 1 : -1));
-  box.innerHTML = finished.length ? finished.map(m => {
-    const tLabel = m.type==='final'?'🏆 Final':m.type==='eliminatoria'?'⚔️ Eliminatoria':'🤝 Amistoso';
-    const chr = (m.chronicle && Array.isArray(m.chronicle.lines) && m.chronicle.lines.length)
-      ? `<div class="muted" style="font-size:12px;margin-top:4px">🎙️ ${m.chronicle.lines.map(esc).join(' ')}</div>` : '';
-    return `<div class="prow" style="flex-direction:column;align-items:stretch"><div class="row" style="justify-content:space-between"><span><small class="muted">[${tLabel}]</small> <strong>${HOUSE(m.a).name}</strong> ${m.sa} - ${m.sb} <strong>${HOUSE(m.b).name}</strong></span><span class="pill ${m.winner==='empate'?'off':'gold'}">${m.winner==='empate'?'Empate':'Ganador: '+HOUSE(m.winner).name}</span></div>${chr}</div>`;
-  }).join('') : '<p class="muted">Sin partidos terminados aún.</p>';
+function renderQuidditchHistory(){
+  const box=$('quidditchHistory');if(!box)return;
+  const finished=db.matches.filter(m=>m&&m.status==='finished').sort((a,b)=>String(b.id).localeCompare(String(a.id),undefined,{numeric:true}));
+  const groups=[['eliminatoria','⚔️ Eliminatorias'],['final','🏆 Finales'],['amistoso','🤝 Amistosos']];
+  const renderMatch=m=>{
+    const houseA=HOUSE(m.a),houseB=HOUSE(m.b),winner=m.winner==='empate'?'Empate':m.winner?`Ganador: ${(HOUSE(m.winner)||{}).name||esc(m.winner)}`:'Resultado registrado';
+    const chronicle=m.chronicle&&Array.isArray(m.chronicle.lines)&&m.chronicle.lines.length
+      ?`<div class="quidditch-history-chronicle"><strong>🎙️ Crónica de Lee Jordan</strong><p>${m.chronicle.lines.map(line=>esc(line)).join(' ')}</p></div>`
+      :'<div class="quidditch-history-chronicle muted">🎙️ La crónica de Lee Jordan aún no está disponible.</div>';
+    const remove=session.isAdmin?`<button class="btn sm danger" data-do="delMatch" data-m="${esc(String(m.id))}" type="button" aria-label="Eliminar partido finalizado">✕ Eliminar</button>`:'';
+    return `<article class="quidditch-history-entry"><div class="quidditch-history-result"><div><strong>${houseA?esc(houseA.name):esc(m.a)} <span class="score mono">${Number(m.sa)||0} - ${Number(m.sb)||0}</span> ${houseB?esc(houseB.name):esc(m.b)}</strong></div><span class="pill ${m.winner==='empate'?'off':'gold'}">${winner}</span></div>${chronicle}${remove?`<div class="quidditch-history-actions">${remove}</div>`:''}</article>`;
+  };
+  const sections=groups.map(([type,title])=>{const matches=finished.filter(m=>m.type===type);return matches.length?`<section class="quidditch-history-group"><h4>${title} <span class="pill">${matches.length}</span></h4><div class="quidditch-history-list">${matches.map(renderMatch).join('')}</div></section>`:''}).filter(Boolean);
+  const other=finished.filter(m=>!groups.some(([type])=>m.type===type));
+  if(other.length)sections.push(`<section class="quidditch-history-group"><h4>🏏 Otros partidos <span class="pill">${other.length}</span></h4><div class="quidditch-history-list">${other.map(renderMatch).join('')}</div></section>`);
+  box.innerHTML=sections.length?sections.join(''):'<p class="muted">Sin partidos terminados aún.</p>';
 }
 
 /* ===== PARTE 4B: QUIDDITCH AVANZADO Y COPA DE LAS CASAS (cliente) =====
@@ -12052,6 +12136,7 @@ document.addEventListener('click',e=>{
     case 'claimLetter':claimLetter(d.id);break;
     case 'readLetter':readLetter(d.id);break;
     case 'listenGossip':listenGossip();break;
+    case 'roomQuickAction':performRoomQuickAction();break;
     case 'generateCromo':generateCromoImage(d.id);break;
     case 'delMatch':API.deleteMatch(d.m);break;
     case 'genElims':API.generateEliminatorias();break;
@@ -12167,6 +12252,7 @@ $('mapbox').addEventListener('keydown',e=>{
 
 /* ===== 10. Temporizadores e IA Autónoma de NPCs ===== */
 setInterval(renderClock,1000);
+setInterval(renderRoomQuickAction,1000);
 setInterval(()=>{document.querySelectorAll('[id^="timer-"]').forEach(el=>{const m=db.matches.find(x=>x.id===el.id.slice(6));if(m&&m.deadline)el.textContent=Math.max(0,Math.ceil((m.deadline-Date.now())/1000))+' s'})},500);
 let sig='';
 setInterval(()=>{const u=me();const s=Object.keys(ACTS).map(k=>{const c=classStatus(k);return c.st+Math.ceil(API.cooldown(k)/1000)}).join('|')+db.free+db.clockMode+curDay()+curMin()+(u?userLoc(u)+Math.ceil(API.cooldown('free_'+userLoc(u))/1000):'');
