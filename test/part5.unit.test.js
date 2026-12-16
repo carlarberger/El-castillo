@@ -76,13 +76,16 @@ test('canon mechanics have strict year guards and PWA metadata is wired', () => 
 test('parchment profile, diploma, 3D viewers and connection/auth safeguards are wired', () => {
   const clientSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const serverSource = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const threeRuntime = fs.readFileSync(path.join(__dirname, '..', 'src/rendering/three/three-runtime.js'), 'utf8');
+  const builderSource = fs.readFileSync(path.join(__dirname, '..', 'src/rendering/three/procedural-character-builder.js'), 'utf8');
   assert.match(clientSource, /openModal\(html,true,'parchment-modal'\)/);
   for (const tab of ['PERSONAJE', 'MAGIA', 'EVENTOS', 'EXPEDIENTE']) assert.ok(clientSource.includes(tab));
   assert.match(clientSource, /function renderCharacter3D\(/);
   assert.match(clientSource, /function renderWand3D\(/);
-  assert.match(clientSource, /import\('https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.160\.0\/build\/three\.module\.min\.js'\)/);
+  assert.match(threeRuntime, /import\('https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.160\.0\/build\/three\.module\.min\.js'\)/);
   assert.doesNotMatch(clientSource, /three@0\.160\.0\/build\/three\.min\.js/);
-  assert.match(clientSource, /new THREE\.LatheGeometry/);
+  assert.doesNotMatch(threeRuntime, /three@0\.160\.0\/build\/three\.min\.js/);
+  assert.match(builderSource, /new THREE\.LatheGeometry/);
   const classListStart = clientSource.indexOf('Object.entries(ACTS).map(([k,a])=>{');
   const classListEnd = clientSource.indexOf('function renderTeams()', classListStart);
   const classList = classListStart >= 0 && classListEnd >= 0 ? clientSource.slice(classListStart, classListEnd) : '';
@@ -106,6 +109,8 @@ test('parchment profile, diploma, 3D viewers and connection/auth safeguards are 
 test('3D profile framing, top-bar clock placement and authoritative match deletion are wired', () => {
   const clientSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const serverSource = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const builderSource = fs.readFileSync(path.join(__dirname, '..', 'src/rendering/three/procedural-character-builder.js'), 'utf8');
+  const viewportController = fs.readFileSync(path.join(__dirname, '..', 'src/rendering/three/viewport-controller.js'), 'utf8');
   const navStart = clientSource.indexOf('<nav class="nav"');
   const navEnd = clientSource.indexOf('</nav>', navStart);
   const nav = clientSource.slice(navStart, navEnd);
@@ -116,22 +121,27 @@ test('3D profile framing, top-bar clock placement and authoritative match deleti
   assert.match(clientSource, /@media \(max-width:380px\)[\s\S]*?\.nav \.nav-in \.clock i\{display:none\}/);
   const wandStart = clientSource.indexOf('async function renderWand3D(');
   const wandEnd = clientSource.indexOf('function toggleProfile3D(', wandStart);
-  const wandRenderer = clientSource.slice(wandStart, wandEnd);
+  const wandRenderer = builderSource;
+  // El cuerpo del visor de la varita vive en procedural-character-builder (Etapa 1);
+  // index.html conserva el adaptador renderWand3D que lo invoca.
+  assert.ok(wandStart >= 0 && wandEnd > wandStart, 'el adaptador renderWand3D sigue definido en index.html');
   assert.match(wandRenderer, /new THREE\.LatheGeometry\(wandProfile,28\)/);
   assert.doesNotMatch(wandRenderer, /handleProfile|shaftProfile/);
   assert.ok(wandRenderer.includes('new THREE.TorusGeometry(y<-.9?.066:.075,.008,8,24)'));
-  assert.match(wandRenderer, /activateProfile3D\(THREE,container,renderer,root,scene,camera,animateMagic\)/);
+  assert.match(wandRenderer, /deps\.viewport\.activateViewport\(THREE, container, renderer, root, scene, camera, animateMagic\)/);
   assert.match(wandRenderer, /particles\.position\.y=Math\.sin/);
   const characterStart = clientSource.indexOf('async function renderCharacter3D(');
   const characterEnd = clientSource.indexOf('async function renderWand3D(', characterStart);
-  const characterRenderer = clientSource.slice(characterStart, characterEnd);
+  const characterRenderer = builderSource;
+  assert.ok(characterStart >= 0 && characterEnd > characterStart, 'el adaptador renderCharacter3D sigue definido en index.html');
   assert.match(characterRenderer, /new THREE\.CapsuleGeometry/);
-  assert.match(characterRenderer, /CharacterViewer\.toViewerProfile/);
-  assert.match(characterRenderer, /HAIR_COLORS\[hair\.color\]/);
+  assert.match(characterRenderer, /deps\.viewerProfile\(user\)/);
+  assert.match(characterRenderer, /deps\.palettes\.hair\[hair\.color\]/);
   assert.match(characterRenderer, /gafas_harry/);
   const framingStart = clientSource.indexOf('function activateProfile3D(');
   const framingEnd = clientSource.indexOf('async function renderCharacter3D(', framingStart);
-  const framing = clientSource.slice(framingStart, framingEnd);
+  const framing = viewportController;
+  assert.ok(framingStart >= 0 && framingEnd > framingStart, 'el adaptador activateProfile3D sigue definido en index.html');
   assert.match(framing, /new THREE\.Box3\(\)\.setFromObject\(root\)/);
   assert.match(framing, /camera\.position\.set\(center\.x,center\.y,center\.z\+distance\*1\.22\)/);
   assert.match(framing, /pointerdown[\s\S]*?pointermove/);
@@ -149,7 +159,7 @@ test('3D profile framing, top-bar clock placement and authoritative match deleti
   assert.match(clientSource, /id="profilePoseSelect"/);
   for (const pose of ['neutral','guardia','celebrando']) assert.ok(clientSource.includes(`value="${pose}"`));
   assert.match(clientSource, /function setProfile3DPose\(/);
-  assert.match(clientSource, /heldGlow\.intensity=1\.2\+pulse\*1\.7/);
+  assert.match(builderSource, /heldGlow\.intensity=1\.2\+pulse\*1\.7/);
   assert.match(clientSource, /function renderQuidditchHistory\(/);
   assert.match(clientSource, /Crónica de Lee Jordan/);
   assert.match(clientSource, /Eliminar partido finalizado/);

@@ -38,13 +38,17 @@ test('client and server integrate the same versioned character module', () => {
   const viewer = fs.readFileSync(path.join(__dirname, '..', 'character-viewer.js'), 'utf8');
   const wardrobeEditor = fs.readFileSync(path.join(__dirname, '..', 'wardrobe-editor.js'), 'utf8');
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const viewportController = fs.readFileSync(path.join(__dirname, '..', 'src/rendering/three/viewport-controller.js'), 'utf8');
   assert.match(client, /<script src="\/character-system\.js"><\/script>/);
   assert.match(client, /<script src="\/character-viewer\.js"><\/script>/);
   assert.match(client, /<script src="\/character-editor\.js"><\/script>/);
   assert.match(client, /window\.CharacterViewer\.toViewerProfile\(user,profile3DPose\)/);
   assert.match(client, /onPreview3D:\(characterSystem,host,enabled,refreshing,look\)/);
   assert.match(client, /function disposeProfileScene\(renderer,scene\)/);
-  assert.match(client, /frameInterval=compact\?1000\/30:1000\/45/);
+  // El control de frames se movió al módulo viewport-controller (Etapa 1); index.html
+  // conserva el adaptador que registra las limpiezas en profile3DCleanups.
+  assert.match(viewportController, /frameInterval=compact\?1000\/30:1000\/45/);
+  assert.match(client, /registerCleanup:fn=>profile3DCleanups\.add\(fn\)/);
   assert.doesNotMatch(viewer, /sync_db|socket\.emit/);
   assert.match(client, /window\.CharacterSystem\.normalizeUser\(u\)/);
   assert.match(client, /window\.CharacterEditor\.mount/);
